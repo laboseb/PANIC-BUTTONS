@@ -10,20 +10,6 @@
 
 **1.5.0** : redémarrage d'entretien (`restartafter`, valeur `RestartAfterHours`, 120 h par défaut ; logique dans `uptime.rs` : `maintenance_due`, `level_for` ; rappels par un second `updates::Reminder`), pastille `draw::Badge::Maintenance`, fenêtre `updwin::Kind::Maintenance` ; ouverture instantanée de la fenêtre au clic sur la pastille et actualisation en direct (`Fx::PromptRefresh`, `updwin::replace`) ; page Windows Update choisie selon le build (`reg::windows_build`) ; `--export-figures` (outil de documentation, non documenté) ; essai : `PANIC_SIMULER_ALLUMAGE=<heures>`.
 
-**1.4.0** : fenêtre de proposition dessinée en GDI+ (`src/win/updwin.rs`, modale) — mises à jour numérotées, système en gras (nature, état, taille, d'après l'Agent : `Type`, `BrowseOnly`, `MsrcSeverity`, catégories, `MaxDownloadSize`), pilotes sous un double trait (facultatifs listés sans alerter), installées depuis le démarrage à l'étape 2 (historique) ; repli sur la boîte standard si la fenêtre ne peut pas s'ouvrir. Logique testée dans `updates.rs` (`Item`, `arrange`, `required`, `size_label`).
-
-**1.3.3** : la pastille ne reste plus collée — relevé toutes les 2 minutes tant qu'elle est affichée, rapprochement avec l'historique de Windows Update (identifiant ou numéro KB installé avec succès : écartée), relevé bloqué ignoré au-delà de 10 minutes, `PackagesPending` seulement indicatif ; un clic sur la pastille relance un relevé avant de proposer (ou de confirmer « à jour »).
-
-**1.3.2** : mises à jour guidées en deux étapes (`updates::Stage` : `Install` puis `Restart`) — pastille et proposition pour chacune, clic sur la pastille pour rouvrir la proposition, ouverture de `ms-settings:windowsupdate-action` puis relevés toutes les 2 minutes pendant une heure ; définitions antivirus et mises à jour facultatives (`BrowseOnly`) ignorées ; mentions sous le logo de l'assistant d'installation.
-
-**1.3.1** : distinction honnête entre « redémarrage requis » (mises à jour installées, finalisées par le bouton bleu : pastille et proposition) et « mises à jour disponibles » (non installées, qu'un redémarrage n'installe pas : simple signalement, notification qui ouvre `ms-settings:windowsupdate`, menu « Ouvrir Windows Update »). Textes de l'aide et des info-bulles corrigés en conséquence.
-
-**1.3.0** : délai de survol du liseré (`dockdelay`, valeur `DockDelay`, 400 ms par défaut) ; détection des mises à jour par l'Agent Windows Update (COM, `src/win/wua.rs`) en plus du registre ; redémarrage par `InitiateShutdownW` avec `SHUTDOWN_INSTALL_UPDATES` ; menu « Vérifier les mises à jour Windows » (diagnostic) ; aide réécrite.
-
-**1.2.0** : mises à jour Windows en attente (détection, pastille, proposition de redémarrage avec rappels ; réglage `updates`, valeur `UpdatePrompt`), tailles 25 %, 50 % et 75 % (indices de registre 5, 6, 7, à la suite des existants).
-
-**1.1.0** : échelle de tailles réelle (100 %, 125 %, 160 %, 200 %, 250 % ; même registre `BtnSize5` 0–4, anciens noms acceptés), aide illustrée, logo dans l'assistant d'installation.
-
 La spécification appliquée est dans [SPECIFICATION.md](SPECIFICATION.md),
 relevée sur le `PANIC.exe` C++ validé (`panic.cpp` n'existant plus).
 
