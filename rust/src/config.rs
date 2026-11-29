@@ -22,6 +22,8 @@
 
 use std::fmt;
 
+use crate::i18n::t;
+
 // ===========================================================================
 //  Enumerations
 // ===========================================================================
@@ -90,6 +92,17 @@ pub enum DiagView {
     Expert = 1,
 }
 
+/// Langue de l'interface — registre `Language` (nouveau en 1.6.0B).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Lang {
+    /// Celle de Windows : francais si Windows est en francais, sinon anglais.
+    Auto = 0,
+    /// Francais.
+    Fr = 1,
+    /// Anglais.
+    En = 2,
+}
+
 /// Animation du lisere replie — registre `StripAnim` (nouveau en 1.5.5).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum StripAnim {
@@ -148,15 +161,24 @@ pub enum CfgError {
 impl fmt::Display for CfgError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            CfgError::UnknownKey(k) => write!(f, "reglage inconnu : \"{k}\" (voir --aide)"),
+            CfgError::UnknownKey(k) => {
+                if crate::i18n::en() {
+                    write!(f, "unknown setting: \"{k}\" (see --help)")
+                } else {
+                    write!(f, "réglage inconnu : \"{k}\" (voir --aide)")
+                }
+            },
             CfgError::BadValue {
                 key,
                 value,
                 expected,
-            } => write!(
-                f,
-                "valeur \"{value}\" refusee pour \"{key}\" ; attendu : {expected}"
-            ),
+            } => {
+                if crate::i18n::en() {
+                    write!(f, "value \"{value}\" rejected for \"{key}\"; expected: {expected}")
+                } else {
+                    write!(f, "valeur \"{value}\" refusée pour \"{key}\" ; attendu : {expected}")
+                }
+            }
         }
     }
 }
@@ -259,6 +281,11 @@ const GREEN_NAMES: &[&[&str]] = &[
     &["logoff", "deconnexion"],
     &["services", "svc"],
 ];
+const LANG_NAMES: &[&[&str]] = &[
+    &["auto", "systeme", "system", "windows"],
+    &["fr", "francais", "french"],
+    &["en", "anglais", "english", "us", "uk"],
+];
 const DIAG_VIEW_NAMES: &[&[&str]] = &[
     &["simple", "simplifiee", "utilisateur"],
     &["expert", "technicien", "detaillee"],
@@ -291,6 +318,12 @@ const COLOR_NAMES: &[(&str, u32)] = &[
     ("gris", 0x80_88_94),
     ("noir", 0x20_22_26),
     ("blanc", 0xF4_F5_F7),
+    ("purple", 0x8A_3F_D1),
+    ("pink", 0xE8_4A_9A),
+    ("grey", 0x80_88_94),
+    ("gray", 0x80_88_94),
+    ("black", 0x20_22_26),
+    ("white", 0xF4_F5_F7),
 ];
 
 /// Lit une couleur : « #RRGGBB », « 0xRRGGBB », un nom (rouge, bleu...) ou
@@ -348,6 +381,7 @@ simple_enum!(GreenAction,
     3 => GreenAction::TaskMgr, 4 => GreenAction::Switch, 5 => GreenAction::Logoff,
     6 => GreenAction::Services);
 simple_enum!(DiagView, 0 => DiagView::Simple, 1 => DiagView::Expert);
+simple_enum!(Lang, 0 => Lang::Auto, 1 => Lang::Fr, 2 => Lang::En);
 simple_enum!(StripAnim,
     0 => StripAnim::Off, 1 => StripAnim::LeftToRight, 2 => StripAnim::RightToLeft);
 simple_enum!(Guard, 0 => Guard::None, 1 => Guard::Cover, 2 => Guard::Glass);
@@ -384,13 +418,13 @@ impl BtnSize {
     /// Libelle de la boite Parametres.
     pub fn label(self) -> &'static str {
         match self {
-            BtnSize::P100 => "100 %  —  taille normale",
+            BtnSize::P100 => t("100 %  —  taille normale", "100 %  —  normal size"),
             BtnSize::P125 => "125 %",
             BtnSize::P160 => "160 %",
             BtnSize::P200 => "200 %",
-            BtnSize::P250 => "250 %  —  la plus grande",
-            BtnSize::P25 => "25 %  —  la plus discrète",
-            BtnSize::P50 => "50 %  —  portable, petit écran",
+            BtnSize::P250 => t("250 %  —  la plus grande", "250 %  —  largest"),
+            BtnSize::P25 => t("25 %  —  la plus discrète", "25 %  —  most discreet"),
+            BtnSize::P50 => t("50 %  —  portable, petit écran", "50 %  —  laptop, small screen"),
             BtnSize::P75 => "75 %",
         }
     }
@@ -419,13 +453,26 @@ impl GreenAction {
     /// Libelle francais du menu de securite, repris de la version C++.
     pub fn label(self) -> &'static str {
         match self {
-            GreenAction::Menu => "Menu de securite",
-            GreenAction::Sas => "Ctrl + Alt + Suppr",
-            GreenAction::Lock => "Verrouiller la session",
-            GreenAction::TaskMgr => "Gestionnaire des taches",
-            GreenAction::Switch => "Changer d'utilisateur",
-            GreenAction::Logoff => "Fermer la session",
-            GreenAction::Services => "Services Windows",
+            GreenAction::Menu => t("Menu de sécurité", "Security menu"),
+            GreenAction::Sas => t("Ctrl + Alt + Suppr", "Ctrl + Alt + Del"),
+            GreenAction::Lock => t("Verrouiller la session", "Lock the session"),
+            GreenAction::TaskMgr => t("Gestionnaire des tâches", "Task Manager"),
+            GreenAction::Switch => t("Changer d'utilisateur", "Switch user"),
+            GreenAction::Logoff => t("Fermer la session", "Sign out"),
+            GreenAction::Services => t("Services Windows", "Windows Services"),
+        }
+    }
+}
+impl Lang {
+    pub fn name(self) -> &'static str {
+        canon_name(LANG_NAMES, self.index())
+    }
+    /// Langue effective : `Auto` suit la langue de Windows (`windows_fr`).
+    pub fn is_english(self, windows_fr: bool) -> bool {
+        match self {
+            Lang::Auto => !windows_fr,
+            Lang::Fr => false,
+            Lang::En => true,
         }
     }
 }
@@ -436,8 +483,8 @@ impl DiagView {
     /// Libelle de la boite Parametres.
     pub fn label(self) -> &'static str {
         match self {
-            DiagView::Simple => "Vue simplifiée",
-            DiagView::Expert => "Vue expert (détails techniques)",
+            DiagView::Simple => t("Vue simplifiée", "Simple view"),
+            DiagView::Expert => t("Vue expert (détails techniques)", "Expert view (technical details)"),
         }
     }
 }
@@ -448,9 +495,9 @@ impl StripAnim {
     /// Libelle de la boite Parametres.
     pub fn label(self) -> &'static str {
         match self {
-            StripAnim::Off => "Couleur fixe",
-            StripAnim::LeftToRight => "Dégradé animé, de gauche à droite",
-            StripAnim::RightToLeft => "Dégradé animé, de droite à gauche",
+            StripAnim::Off => t("Couleur fixe", "Solid colour"),
+            StripAnim::LeftToRight => t("Dégradé animé, de gauche à droite", "Animated gradient, left to right"),
+            StripAnim::RightToLeft => t("Dégradé animé, de droite à gauche", "Animated gradient, right to left"),
         }
     }
 }
@@ -475,9 +522,9 @@ impl UpdateMode {
     /// Libelle de la boite Parametres.
     pub fn label(self) -> &'static str {
         match self {
-            UpdateMode::Off => "Ne rien signaler",
-            UpdateMode::Badge => "Signaler sur le bouton bleu",
-            UpdateMode::Prompt => "Signaler et guider pas à pas",
+            UpdateMode::Off => t("Ne rien signaler", "Do not report"),
+            UpdateMode::Badge => t("Signaler sur le bouton bleu", "Badge on the blue button"),
+            UpdateMode::Prompt => t("Signaler et guider pas à pas", "Badge and step-by-step guide"),
         }
     }
 }
@@ -600,6 +647,8 @@ pub struct Config {
     pub strip_anim: StripAnim,
     /// `diagview` — vue de la fenetre de verification. Registre `DiagView`.
     pub diag_view: DiagView,
+    /// `lang` — langue de l'interface. Registre `Language`.
+    pub lang: Lang,
     /// `x` — abscisse de l'overlay. Registre `OverlayX`.
     pub x: i32,
     /// `y` — ordonnee de l'overlay. Registre `OverlayY`.
@@ -634,6 +683,7 @@ impl Default for Config {
             strip_color2: STRIP_COLOR2_DEFAULT,
             strip_anim: StripAnim::Off,
             diag_view: DiagView::Simple,
+            lang: Lang::Auto,
             x: POS_AUTO,
             y: POS_AUTO,
         }
@@ -820,6 +870,13 @@ pub const SETTINGS: &[Setting] = &[
         help: "Animation du lisere : off | ltr (gauche-droite) | rtl (droite-gauche).",
     },
     Setting {
+        keys: &["lang", "langue", "language"],
+        reg: "Language",
+        policy: "Language",
+        kind: Kind::Enum(LANG_NAMES),
+        help: "Langue de l'interface : auto | fr | en.",
+    },
+    Setting {
         keys: &["diagview", "vueverification"],
         reg: "DiagView",
         policy: "DiagView",
@@ -941,13 +998,17 @@ impl Config {
                 let c = parse_color(value).ok_or_else(|| CfgError::BadValue {
                     key: canon.to_string(),
                     value: value.to_string(),
-                    expected: "#RRGGBB, ou rouge, orange, jaune, vert, bleu, cyan, violet, rose, gris, noir, blanc",
+                    expected: "#RRGGBB, rouge/red, orange, jaune/yellow, vert/green, bleu/blue, cyan, violet/purple, rose/pink, gris/grey, noir/black, blanc/white",
                 })?;
                 if canon == "stripcolor" {
                     self.strip_color = c;
                 } else {
                     self.strip_color2 = c;
                 }
+            }
+            "lang" => {
+                let i = parse_enum(canon, value, LANG_NAMES, "auto | fr | en")?;
+                self.lang = Lang::from_index(i).expect("indice borne par parse_enum");
             }
             "diagview" => {
                 let i = parse_enum(canon, value, DIAG_VIEW_NAMES, "simple | expert")?;
@@ -1003,6 +1064,7 @@ impl Config {
             "stripcolor2" => color_text(self.strip_color2),
             "stripanim" => self.strip_anim.name().to_string(),
             "diagview" => self.diag_view.name().to_string(),
+            "lang" => self.lang.name().to_string(),
             "x" => self.x.to_string(),
             "y" => self.y.to_string(),
             _ => return None,
@@ -1046,6 +1108,7 @@ impl Config {
             ("StripColor2", self.strip_color2 as i32),
             ("StripAnim", self.strip_anim.index() as i32),
             ("DiagView", self.diag_view.index() as i32),
+            ("Language", self.lang.index() as i32),
         ];
         if self.x != POS_AUTO && self.y != POS_AUTO {
             out.push(("OverlayX", self.x));
@@ -1130,6 +1193,11 @@ impl Config {
             "diagview" => {
                 if let Some(v) = DiagView::from_index(i) {
                     self.diag_view = v;
+                }
+            }
+            "language" => {
+                if let Some(v) = Lang::from_index(i) {
+                    self.lang = v;
                 }
             }
             "stripanim" => {
@@ -1221,6 +1289,7 @@ impl Config {
             "stripcolor2",
             "stripanim",
             "diagview",
+            "lang",
         ] {
             s.push_str(&format!(
                 "  {:<11} = {}{}\n",
@@ -1315,7 +1384,7 @@ mod tests {
             y: 0,
             ..Default::default()
         };
-        assert_eq!(c.to_registry().len(), 25, "25 valeurs attendues");
+        assert_eq!(c.to_registry().len(), 26, "26 valeurs attendues");
         for (name, _) in c.to_registry() {
             let mut d = Config::default();
             assert!(d.apply_registry(name, 0), "valeur non relue : {name}");
@@ -1344,6 +1413,7 @@ mod tests {
             "StripColor2",
             "StripAnim",
             "DiagView",
+            "Language",
         ] {
             let mut d = Config::default();
             assert!(
@@ -1369,6 +1439,7 @@ mod tests {
             strip_color2: 0xAB_CD_EF,
             strip_anim: StripAnim::RightToLeft,
             diag_view: DiagView::Expert,
+            lang: Lang::En,
             guard: Guard::Glass,
             guardgreen: false,
             protect: false,
@@ -1727,4 +1798,23 @@ mod tests {
         c.apply_registry("DiagView", 1);
         assert_eq!(c.diag_view, DiagView::Expert);
     }
+
+    #[test]
+    fn language_setting() {
+        let mut c = Config::default();
+        assert_eq!(c.lang, Lang::Auto, "langue de Windows par defaut");
+        assert!(c.lang.is_english(false));
+        assert!(!c.lang.is_english(true));
+        c.apply("langue", "anglais").unwrap();
+        assert_eq!(c.lang, Lang::En);
+        assert_eq!(c.text_of("lang").unwrap(), "en");
+        c.apply("lang", "FR").unwrap();
+        assert!(!c.lang.is_english(false));
+        assert!(c.apply("lang", "de").is_err());
+        c.apply_registry("Language", 2);
+        assert_eq!(c.lang, Lang::En);
+        c.apply_registry("Language", 9);
+        assert_eq!(c.lang, Lang::En, "valeur hors domaine ignoree");
+    }
+
 }

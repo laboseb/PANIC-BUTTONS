@@ -181,11 +181,17 @@ pub fn size_label(bytes: u64) -> String {
     if bytes == 0 {
         String::new()
     } else if b >= K * K * K {
-        format!("{:.1} Go", b / (K * K * K)).replace('.', ",")
+        if crate::i18n::en() {
+            format!("{:.1} GB", b / (K * K * K))
+        } else {
+            format!("{:.1} Go", b / (K * K * K)).replace('.', ",")
+        }
     } else if b >= K * K {
-        format!("{} Mo", (b / (K * K)).round().max(1.0) as u64)
+        let n = (b / (K * K)).round().max(1.0) as u64;
+        crate::tf!("{} Mo", "{} MB", n)
     } else {
-        format!("{} Ko", (b / K).round().max(1.0) as u64)
+        let n = (b / K).round().max(1.0) as u64;
+        crate::tf!("{} Ko", "{} KB", n)
     }
 }
 

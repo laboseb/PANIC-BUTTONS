@@ -28,7 +28,11 @@ pub fn format(secs: u64) -> String {
     let mins = (secs % HOUR) / MIN;
     if days > 0 {
         let s = if days > 1 { "s" } else { "" };
-        format!("{days} jour{s} {hours} h {mins:02}")
+        if crate::i18n::en() {
+            format!("{days} day{s} {hours} h {mins:02}")
+        } else {
+            format!("{days} jour{s} {hours} h {mins:02}")
+        }
     } else if hours > 0 {
         format!("{hours} h {mins:02}")
     } else {
@@ -77,7 +81,11 @@ pub fn format_short(secs: u64) -> String {
     let hours = (secs % DAY) / HOUR;
     if days > 0 {
         let s = if days > 1 { "s" } else { "" };
-        format!("{days} jour{s} {hours} h")
+        if crate::i18n::en() {
+            format!("{days} day{s} {hours} h")
+        } else {
+            format!("{days} jour{s} {hours} h")
+        }
     } else {
         format(secs)
     }
@@ -87,9 +95,19 @@ pub fn format_short(secs: u64) -> String {
 pub fn threshold_label(hours: u32) -> String {
     if hours % 24 == 0 {
         let d = hours / 24;
-        format!("{d} jour{}", if d > 1 { "s" } else { "" })
+        let s = if d > 1 { "s" } else { "" };
+        if crate::i18n::en() {
+            format!("{d} day{s}")
+        } else {
+            format!("{d} jour{s}")
+        }
     } else {
-        format!("{hours} heure{}", if hours > 1 { "s" } else { "" })
+        let s = if hours > 1 { "s" } else { "" };
+        if crate::i18n::en() {
+            format!("{hours} hour{s}")
+        } else {
+            format!("{hours} heure{s}")
+        }
     }
 }
 

@@ -24,8 +24,12 @@ pub mod arm;
 pub mod cli;
 pub mod config;
 pub mod geom;
+pub mod i18n;
 pub mod policy;
 pub mod updates;
 pub mod uptime;
 
-pub use config::{BtnSize, Config, GreenAction, Guard, UiMode, UpdateMode, VoiceSex};
+/// Version affichee partout (interface, aide, journal, setup).
+pub const VERSION: &str = "1.6.0B";
+
+pub use config::{BtnSize, Config, GreenAction, Guard, Lang, UiMode, UpdateMode, VoiceSex};

@@ -101,8 +101,9 @@ fn push_pairs(payload: &str, cli: &mut Cli) {
             Some((k, v)) if !k.trim().is_empty() => {
                 cli.sets.push((k.trim().to_string(), v.trim().to_string()));
             }
-            _ => cli.errors.push(format!(
-                "\"{item}\" n'est pas de la forme cle=valeur (exemple : --config son=0)"
+            _ => cli.errors.push(crate::tf!(
+                "\"{item}\" n'est pas de la forme clé=valeur (exemple : --config son=0)",
+                "\"{item}\" is not of the form key=value (example: --config sound=0)"
             )),
         }
     }
@@ -128,7 +129,7 @@ where
             if in_config && raw.contains('=') {
                 push_pairs(raw, &mut cli);
             } else {
-                cli.errors.push(format!("argument inattendu : \"{raw}\""));
+                cli.errors.push(crate::tf!("argument inattendu : \"{raw}\"", "unexpected argument: \"{raw}\""));
             }
             continue;
         };
@@ -165,7 +166,7 @@ where
                         }
                         _ => cli
                             .errors
-                            .push("\"--config\" attend cle=valeur juste apres".to_string()),
+                            .push(crate::i18n::t("\"--config\" attend clé=valeur juste après", "\"--config\" expects key=value right after").to_string()),
                     },
                 }
             }
@@ -186,7 +187,7 @@ where
             "run" | "lancer" => cli.run = true,
             _ => cli
                 .errors
-                .push(format!("option inconnue : \"{raw}\" (voir --aide)")),
+                .push(crate::tf!("option inconnue : \"{raw}\" (voir --aide)", "unknown option: \"{raw}\" (see --help)")),
         }
     }
     cli
@@ -230,6 +231,9 @@ impl Cli {
 /// Texte d'aide, construit depuis la table unique des reglages : il ne peut
 /// pas devenir faux.
 pub fn usage() -> String {
+    if crate::i18n::en() {
+        return usage_en();
+    }
     use crate::config::{Kind, SETTINGS};
     let mut s = String::from(
         "PANIC - boutons d'arret et de redemarrage d'urgence, Windows 10 et 11\n\
@@ -278,10 +282,99 @@ pub fn usage() -> String {
          Valeurs REG_DWORD : UiMode, BtnSize5, ShowOff, ShowReboot, ShowSas,\n\
          GreenAction, SafetyCover, GuardType, GuardGreen, ProtectQuit, LockPos,\n\
          DockTop, DockDelay, TopMost, Voice, VoiceSex, AutoStart, UpdatePrompt,\n\
-         RestartAfterHours.\n\
+         RestartAfterHours, StripColor, StripColor2, StripAnim, DiagView, Language.\n\
          Un reglage present dans ces cles est applique a chaque demarrage et\n\
          grise dans la fenetre Parametres.\n\n\
          Les reglages libres sont conserves dans HKCU\\Software\\PanicButton.\n",
+    );
+    s
+}
+
+/// Aide de la configuration, en anglais.
+fn help_en(key: &str) -> &'static str {
+    match key {
+        "mode" => "Display mode.",
+        "size" => "Button size.",
+        "shutdown" => "Show the red SHUTDOWN button.",
+        "reboot" => "Show the blue RESTART button.",
+        "security" => "Show the green button.",
+        "green" => "Green-button action.",
+        "guard" => "Protection fitted on the buttons.",
+        "cover" => "Compatibility: 1 fits a cover, 0 removes any protection.",
+        "guardgreen" => "Protect the green button too.",
+        "protect" => "\"Exit\" greyed out in the menu.",
+        "lock" => "Position locked.",
+        "dock" => "Fold into a strip at the top edge of the screen.",
+        "topmost" => "Window always on top.",
+        "sound" => "Voice announcement when a protection opens.",
+        "voice" => "Announcement voice.",
+        "autostart" => "Start at sign-in.",
+        "updates" => "Windows updates waiting for a restart.",
+        "dockdelay" => "Delay (ms) before the folded strip brings the buttons out.",
+        "restartafter" => "Maintenance restart recommended after this running time (5d, 36h, 0).",
+        "stripcolor" => "Colour of the folded strip: #RRGGBB or red, blue, green...",
+        "stripcolor2" => "Second colour of the strip animation.",
+        "stripanim" => "Strip animation: off | ltr (left-right) | rtl (right-left).",
+        "lang" => "Interface language: auto | fr | en.",
+        "diagview" => "Update check window: simple | expert.",
+        "x" => "Overlay X position, in pixels.",
+        "y" => "Overlay Y position, in pixels.",
+        _ => "",
+    }
+}
+
+/// Texte d'aide en anglais (meme table des reglages).
+fn usage_en() -> String {
+    use crate::config::{Kind, SETTINGS};
+    let mut s = String::from(
+        "PANIC - emergency shutdown and restart buttons, Windows 10 and 11\n\
+         (c) S. BAILLEUL + AI Claude Opus 5\n\n\
+         Actions:\n\
+         \x20 PANIC.exe                  starts according to the saved settings\n\
+         \x20 PANIC.exe --now            immediate shutdown, no interface or announcement\n\
+         \x20 PANIC.exe --reboot         immediate restart\n\
+         \x20 PANIC.exe --settings       opens the interface and the settings\n\
+         \x20 PANIC.exe --overlay        forces overlay mode for this run\n\
+         \x20 PANIC.exe --window         forces window mode for this run\n\
+         \x20 PANIC.exe --show-config    shows the effective configuration\n\
+         \x20 PANIC.exe --reset          clears all the user's settings\n\
+         \x20 PANIC.exe --log            log in %TEMP%\\PANIC.log\n\
+         \x20 PANIC.exe --help           opens the help\n\n\
+         Settings:\n\
+         \x20 PANIC.exe --config key=value [key=value ...]\n\n\
+         Writes the settings then returns immediately, without any interface.\n\
+         Returns 0 if everything is accepted, 2 if a key or value is unknown.\n\
+         Add --run to go on with the normal start.\n\
+         The prefixes --, - and / are equivalent.\n\n",
+    );
+    for st in SETTINGS {
+        let values = match st.kind {
+            Kind::Bool => "0 | 1".to_string(),
+            Kind::Int => "<integer>".to_string(),
+            Kind::Enum(names) => names.iter().map(|a| a[0]).collect::<Vec<_>>().join(" | "),
+        };
+        s.push_str(&format!(
+            "  {:<11} = {:<48} {}\n",
+            st.keys[0],
+            values,
+            help_en(st.keys[0])
+        ));
+        if st.keys.len() > 1 {
+            s.push_str(&format!("  {:<11}   alias: {}\n", "", st.keys[1..].join(", ")));
+        }
+    }
+    s.push_str(
+        "\nBooleans also accept on/off, yes/no, true/false.\n\n\
+         Settings enforced by group policy:\n\
+         \x20 HKLM\\SOFTWARE\\Policies\\PanicButton     (machine, takes precedence)\n\
+         \x20 HKCU\\SOFTWARE\\Policies\\PanicButton     (user)\n\
+         REG_DWORD values: UiMode, BtnSize5, ShowOff, ShowReboot, ShowSas,\n\
+         GreenAction, SafetyCover, GuardType, GuardGreen, ProtectQuit, LockPos,\n\
+         DockTop, DockDelay, TopMost, Voice, VoiceSex, AutoStart, UpdatePrompt,\n\
+         RestartAfterHours, StripColor, StripColor2, StripAnim, DiagView, Language.\n\
+         A setting present in these keys is applied at every start and greyed\n\
+         out in the Settings window.\n\n\
+         Free settings are kept in HKCU\\Software\\PanicButton.\n",
     );
     s
 }
