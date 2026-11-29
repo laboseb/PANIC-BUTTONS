@@ -6,6 +6,8 @@
 //! apercu anime du lisere dessines en GDI+. Les reglages imposes par une
 //! strategie sont grises et un bandeau jaune le signale.
 
+use panic_core::i18n::t;
+use panic_core::tf;
 use std::cell::RefCell;
 use std::ptr::{null, null_mut};
 
@@ -23,6 +25,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use panic_core::arm::Phase;
 use panic_core::config::{
+    Lang,
     BtnSize, Config, DiagView, GreenAction, Guard, StripAnim, UiMode, UpdateMode, VoiceSex,
 };
 use panic_core::geom::ButtonKind;
@@ -68,7 +71,9 @@ const SS_CENTERIMAGE: u32 = 0x0200;
 const SS_ETCHEDHORZ: u32 = 0x0010;
 
 /// Hauteur logique de la fenetre, a 96 ppp.
-const BODY_H: f32 = 580.0;
+const BODY_H: f32 = 580.0 + LANG_H;
+/// Hauteur de la ligne « Langue ».
+const LANG_H: f32 = 44.0;
 const BANNER_H: f32 = 36.0;
 const BASE_W: f32 = 900.0;
 
@@ -89,10 +94,16 @@ const ID_STRIPCOLOR2: i32 = 151;
 const ID_STRIPANIM: i32 = 152;
 const ID_STRIPPREVIEW: i32 = 153;
 const TIMER_PREVIEW: usize = 7;
+/// Choix d'une langue (poste par la toile du drapeau).
+const WM_APP_LANG: u32 = WM_APP + 21;
 /// Valeurs GWLP_USERDATA des toiles dessinees (0 a 2 : vignettes).
 const CANVAS_SWATCH1: isize = 10;
 const CANVAS_SWATCH2: isize = 11;
 const CANVAS_PREVIEW: isize = 12;
+const CANVAS_LANG_FR: isize = 13;
+const CANVAS_LANG_EN: isize = 14;
+const ID_LANG_FR: i32 = 155;
+const ID_LANG_EN: i32 = 156;
 const SECTION_BG: (u8, u8, u8) = (218, 234, 252);
 const SECTION_INK: (u8, u8, u8) = (22, 62, 130);
 
@@ -111,6 +122,8 @@ struct State {
     scale: f32,
     locks: Locks,
     base: Config,
+    /// Langue choisie dans la fenetre (pas encore validee).
+    lang: Lang,
 }
 
 thread_local! {
@@ -184,11 +197,7 @@ pub fn open() {
     let banner = locks.any();
     let scale = fit_scale(util::monitor_scale(mon), &work, banner);
     let (w, h) = outer_size(scale, banner);
-    let title = wide(concat!(
-        "PANIC ",
-        env!("CARGO_PKG_VERSION"),
-        " — Paramètres"
-    ));
+    let title = wide(&window_title());
     let cls = wide(CLASS);
     let hwnd = unsafe {
         CreateWindowExW(
@@ -226,6 +235,7 @@ pub fn open() {
             scale,
             locks,
             base: cfg,
+            lang: cfg.lang,
         })
     });
     build(hwnd, &cfg, scale);
@@ -368,7 +378,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     if locks.any() {
         add(
             "STATIC",
-            "Certains réglages sont imposés par la stratégie de l'entreprise (GPO).",
+            t("Certains réglages sont imposés par la stratégie de l'entreprise (GPO).", "Some settings are enforced by your organisation's policy (GPO)."),
             SS_CENTER | SS_CENTERIMAGE,
             ID_BANNER,
             m,
@@ -404,10 +414,10 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
 
     // =========================== colonne de gauche ===========================
     let x = lx + 10.0;
-    let mut y = section(&mut add, "AFFICHAGE", lx, top);
+    let mut y = section(&mut add, t("AFFICHAGE", "DISPLAY"), lx, top);
     add(
         "BUTTON",
-        "Fenêtre complète",
+        t("Fenêtre complète", "Full window"),
         bs_radio | WS_GROUP | WS_TABSTOP,
         ID_MODE,
         x,
@@ -418,7 +428,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     add(
         "BUTTON",
-        "Overlay : boutons flottants",
+        t("Overlay : boutons flottants", "Overlay: floating buttons"),
         bs_radio,
         ID_MODE + 1,
         x,
@@ -429,7 +439,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     add(
         "BUTTON",
-        "Direct : le lancement éteint le PC, sans interface",
+        t("Direct : le lancement éteint le PC, sans interface", "Direct: starting it shuts the PC down, no interface"),
         bs_radio,
         ID_MODE + 2,
         x,
@@ -440,7 +450,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     add(
         "STATIC",
-        "(Maj au lancement, ou PANIC.exe --settings, pour revenir ici.)",
+        t("(Maj au lancement, ou PANIC.exe --settings, pour revenir ici.)", "(Shift at startup, or PANIC.exe --settings, to come back here.)"),
         0,
         -1,
         x + 20.0,
@@ -450,7 +460,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
         font,
     );
     y += 90.0;
-    add("STATIC", "Taille :", 0, -1, x, y + 4.0, 110.0, 20.0, font);
+    add("STATIC", t("Taille :", "Size:"), 0, -1, x, y + 4.0, 110.0, 20.0, font);
     add(
         "COMBOBOX",
         "",
@@ -465,7 +475,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     y += 32.0;
     add(
         "BUTTON",
-        "Verrouiller la position des boutons flottants",
+        t("Verrouiller la position des boutons flottants", "Lock the position of the floating buttons"),
         bs_auto_check | WS_GROUP,
         ID_LOCK,
         x,
@@ -476,7 +486,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     add(
         "BUTTON",
-        "Fenêtre toujours au premier plan (mode fenêtre)",
+        t("Fenêtre toujours au premier plan (mode fenêtre)", "Window always on top (window mode)"),
         bs_auto_check,
         ID_TOPMOST,
         x,
@@ -487,10 +497,10 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     y += 58.0;
 
-    y = section(&mut add, "LISERÉ EN HAUT DE L'ÉCRAN", lx, y);
+    y = section(&mut add, t("LISERÉ EN HAUT DE L'ÉCRAN", "STRIP AT THE TOP OF THE SCREEN"), lx, y);
     add(
         "BUTTON",
-        "Replier les boutons en liseré",
+        t("Replier les boutons en liseré", "Fold the buttons into a strip"),
         bs_auto_check | WS_GROUP,
         ID_DOCK,
         x,
@@ -501,7 +511,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     add(
         "STATIC",
-        "délai :",
+        t("délai :", "delay:"),
         0,
         -1,
         x + 232.0,
@@ -523,7 +533,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     add("STATIC", "ms", 0, -1, x + 350.0, y + 4.0, 30.0, 20.0, font);
     y += 34.0;
-    add("STATIC", "Couleur :", 0, -1, x, y + 4.0, 110.0, 20.0, font);
+    add("STATIC", t("Couleur :", "Colour:"), 0, -1, x, y + 4.0, 110.0, 20.0, font);
     let sw1 = add(
         CLASS_CANVAS,
         "",
@@ -538,7 +548,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     unsafe { SetWindowLongPtrW(sw1, GWLP_USERDATA, CANVAS_SWATCH1) };
     add(
         "STATIC",
-        "seconde couleur :",
+        t("seconde couleur :", "second colour:"),
         0,
         -1,
         x + 200.0,
@@ -562,7 +572,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     y += 34.0;
     add(
         "STATIC",
-        "Animation :",
+        t("Animation :", "Animation:"),
         0,
         -1,
         x,
@@ -583,7 +593,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
         font,
     );
     y += 34.0;
-    add("STATIC", "Aperçu :", 0, -1, x, y + 2.0, 110.0, 20.0, font);
+    add("STATIC", t("Aperçu :", "Preview:"), 0, -1, x, y + 2.0, 110.0, 20.0, font);
     let pv = add(
         CLASS_CANVAS,
         "",
@@ -598,9 +608,9 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     unsafe { SetWindowLongPtrW(pv, GWLP_USERDATA, CANVAS_PREVIEW) };
     y += 34.0;
 
-    y = section(&mut add, "BOUTONS AFFICHÉS  (au moins un)", lx, y);
+    y = section(&mut add, t("BOUTONS AFFICHÉS  (au moins un)", "BUTTONS SHOWN  (at least one)"), lx, y);
     let col = (cw - 10.0) / 3.0;
-    let names = ["ARRÊT", "REDÉMARRER", "SÉCURITÉ"];
+    let names = [t("ARRÊT", "SHUTDOWN"), t("REDÉMARRER", "RESTART"), t("SÉCURITÉ", "SECURITY")];
     for k in 0..3 {
         let x0 = lx + 5.0 + col * k as f32;
         let v = add(
@@ -631,10 +641,10 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
 
     // =========================== colonne de droite ===========================
     let x = rx + 10.0;
-    let mut y = section(&mut add, "PROTECTION ET BOUTON VERT", rx, top);
+    let mut y = section(&mut add, t("PROTECTION ET BOUTON VERT", "PROTECTION AND GREEN BUTTON"), rx, top);
     add(
         "STATIC",
-        "Protection :",
+        t("Protection :", "Protection:"),
         0,
         -1,
         x,
@@ -657,7 +667,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     y += 32.0;
     add(
         "BUTTON",
-        "Protéger aussi le bouton vert",
+        t("Protéger aussi le bouton vert", "Protect the green button too"),
         bs_auto_check | WS_GROUP,
         ID_GUARDGREEN,
         x,
@@ -669,7 +679,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     y += 28.0;
     add(
         "STATIC",
-        "Bouton vert :",
+        t("Bouton vert :", "Green button:"),
         0,
         -1,
         x,
@@ -691,10 +701,10 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     y += 46.0;
 
-    y = section(&mut add, "VOIX ET DÉMARRAGE", rx, y);
+    y = section(&mut add, t("VOIX ET DÉMARRAGE", "VOICE AND STARTUP"), rx, y);
     add(
         "BUTTON",
-        "Annonce vocale à l'ouverture du capot",
+        t("Annonce vocale à l'ouverture du capot", "Voice announcement when the cover opens"),
         bs_auto_check | WS_GROUP,
         ID_SOUND,
         x,
@@ -704,7 +714,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
         font,
     );
     y += 28.0;
-    add("STATIC", "Voix :", 0, -1, x, y + 4.0, 110.0, 20.0, font);
+    add("STATIC", t("Voix :", "Voice:"), 0, -1, x, y + 4.0, 110.0, 20.0, font);
     add(
         "COMBOBOX",
         "",
@@ -718,7 +728,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     add(
         "BUTTON",
-        "Écouter",
+        t("Écouter", "Listen"),
         BS_PUSHBUTTON as u32 | WS_TABSTOP,
         ID_LISTEN,
         x + 272.0,
@@ -730,7 +740,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     y += 34.0;
     add(
         "BUTTON",
-        "Protéger « Quitter » (évite la fermeture par mégarde)",
+        t("Protéger « Quitter » (évite la fermeture par mégarde)", "Protect \"Exit\" (prevents closing by mistake)"),
         bs_auto_check | WS_GROUP,
         ID_PROTECT,
         x,
@@ -741,7 +751,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     add(
         "BUTTON",
-        "Lancer PANIC au démarrage de Windows",
+        t("Lancer PANIC au démarrage de Windows", "Start PANIC with Windows"),
         bs_auto_check,
         ID_AUTOSTART,
         x,
@@ -752,10 +762,10 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     y += 58.0;
 
-    y = section(&mut add, "MISES À JOUR ET ENTRETIEN", rx, y);
+    y = section(&mut add, t("MISES À JOUR ET ENTRETIEN", "UPDATES AND MAINTENANCE"), rx, y);
     add(
         "STATIC",
-        "Mises à jour :",
+        t("Mises à jour :", "Updates:"),
         0,
         -1,
         x,
@@ -778,7 +788,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     y += 34.0;
     add(
         "BUTTON",
-        "Conseiller un redémarrage après",
+        t("Conseiller un redémarrage après", "Recommend a restart after"),
         bs_auto_check | WS_GROUP,
         ID_MAINT,
         x,
@@ -812,7 +822,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     y += 28.0;
     add(
         "STATIC",
-        "Recommandé : 5 jours  ·  heures : 4 à 72  ·  jours : 1 à 60",
+        t("Recommandé : 5 jours  ·  heures : 4 à 72  ·  jours : 1 à 60", "Recommended: 5 days  ·  hours: 4 to 72  ·  days: 1 to 60"),
         0,
         -1,
         x + 18.0,
@@ -824,7 +834,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     y += 28.0;
     add(
         "STATIC",
-        "Vérification :",
+        t("Vérification :", "Check window:"),
         0,
         -1,
         x,
@@ -846,8 +856,57 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     let right_end = y + 34.0;
 
-    // ================================= pied ==================================
+    // ================================ langue =================================
     let y = left_end.max(right_end) + 4.0;
+    add(
+        "STATIC",
+        t("Langue / Language :", "Language / Langue:"),
+        0,
+        -1,
+        lx + 10.0,
+        y + 9.0,
+        170.0,
+        20.0,
+        bold,
+    );
+    let fr = add(
+        CLASS_CANVAS,
+        "",
+        WS_TABSTOP,
+        ID_LANG_FR,
+        lx + 190.0,
+        y,
+        136.0,
+        36.0,
+        font,
+    );
+    unsafe { SetWindowLongPtrW(fr, GWLP_USERDATA, CANVAS_LANG_FR) };
+    let en = add(
+        CLASS_CANVAS,
+        "",
+        WS_TABSTOP,
+        ID_LANG_EN,
+        lx + 336.0,
+        y,
+        176.0,
+        36.0,
+        font,
+    );
+    unsafe { SetWindowLongPtrW(en, GWLP_USERDATA, CANVAS_LANG_EN) };
+    add(
+        "STATIC",
+        t("(par défaut : la langue de Windows)", "(default: the Windows language)"),
+        0,
+        -1,
+        lx + 526.0,
+        y + 10.0,
+        BASE_W - lx - 526.0 - m,
+        20.0,
+        font,
+    );
+
+    // ================================= pied ==================================
+    let y = y + LANG_H;
     add(
         "STATIC",
         "",
@@ -859,17 +918,15 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
         2.0,
         font,
     );
-    let up = format!(
+    let up = tf!(
         "PC redémarré depuis :  {}",
+        "PC restarted:  {} ago",
         uptime::format(util::uptime_secs())
     );
     add("STATIC", &up, 0, -1, m, y + 10.0, 420.0, 20.0, bold);
     add(
         "STATIC",
-        concat!(
-            "© S.BAILLEUL + AI Claude Opus 5 — PANIC ",
-            env!("CARGO_PKG_VERSION")
-        ),
+        &format!("© S.BAILLEUL + AI Claude Opus 5 — PANIC {}", panic_core::VERSION),
         0,
         -1,
         m,
@@ -881,7 +938,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     let by = y + 14.0;
     add(
         "BUTTON",
-        "Aide…",
+        t("Aide…", "Help…"),
         BS_PUSHBUTTON as u32 | WS_TABSTOP | WS_GROUP,
         ID_HELP,
         BASE_W - m - 336.0,
@@ -903,7 +960,7 @@ fn build(hwnd: HWND, cfg: &Config, scale: f32) {
     );
     add(
         "BUTTON",
-        "Annuler",
+        t("Annuler", "Cancel"),
         BS_PUSHBUTTON as u32 | WS_TABSTOP,
         IDCANCEL,
         BASE_W - m - 104.0,
@@ -994,9 +1051,9 @@ fn fill(hwnd: HWND, cfg: &Config, locks: &Locks) {
         hwnd,
         ID_GUARD,
         &[
-            "Aucune — un seul clic déclenche",
-            "Capot de sécurité à soulever",
-            "Glace de sécurité à briser",
+            t("Aucune — un seul clic déclenche", "None — a single click fires"),
+            t("Capot de sécurité à soulever", "Safety cover to lift"),
+            t("Glace de sécurité à briser", "Safety glass to break"),
         ],
         cfg.guard.index(),
     );
@@ -1005,13 +1062,13 @@ fn fill(hwnd: HWND, cfg: &Config, locks: &Locks) {
         hwnd,
         ID_GREEN,
         &[
-            "Menu de sécurité (verrouiller, tâches…)",
-            "Ctrl+Alt+Suppr réel (voir l'Aide)",
-            "Verrouiller la session",
-            "Gestionnaire des tâches",
-            "Changer d'utilisateur",
-            "Fermer la session",
-            "Services Windows (services.msc)",
+            t("Menu de sécurité (verrouiller, tâches…)", "Security menu (lock, tasks…)"),
+            t("Ctrl+Alt+Suppr réel (voir l'Aide)", "Real Ctrl+Alt+Del (see Help)"),
+            t("Verrouiller la session", "Lock the session"),
+            t("Gestionnaire des tâches", "Task Manager"),
+            t("Changer d'utilisateur", "Switch user"),
+            t("Fermer la session", "Sign out"),
+            t("Services Windows (services.msc)", "Windows Services (services.msc)"),
         ],
         cfg.green.index(),
     );
@@ -1038,7 +1095,7 @@ fn fill(hwnd: HWND, cfg: &Config, locks: &Locks) {
     });
     update_preview_timer(hwnd);
     set_check(hwnd, ID_SOUND, cfg.sound);
-    combo_fill(hwnd, ID_VOICE, &["Femme", "Homme"], cfg.voice.index());
+    combo_fill(hwnd, ID_VOICE, &[t("Femme", "Woman"), t("Homme", "Man")], cfg.voice.index());
     set_check(hwnd, ID_PROTECT, cfg.protect);
     set_check(hwnd, ID_AUTOSTART, cfg.autostart);
     combo_fill(
@@ -1056,7 +1113,7 @@ fn fill(hwnd: HWND, cfg: &Config, locks: &Locks) {
         h => (h, false),
     };
     set_text(hwnd, ID_MAINTVAL, &val.to_string());
-    combo_fill(hwnd, ID_MAINTUNIT, &["heures", "jours"], days as usize);
+    combo_fill(hwnd, ID_MAINTUNIT, &[t("heures", "hours"), t("jours", "days")], days as usize);
 
     let l = |k: &str| !locks.is_locked(k);
     enable(hwnd, ID_MAINT, l("restartafter"));
@@ -1085,6 +1142,8 @@ fn fill(hwnd: HWND, cfg: &Config, locks: &Locks) {
     enable(hwnd, ID_STRIPCOLOR2, l("stripcolor2"));
     enable(hwnd, ID_STRIPANIM, l("stripanim"));
     enable(hwnd, ID_DIAGVIEW, l("diagview"));
+    enable(hwnd, ID_LANG_FR, l("lang"));
+    enable(hwnd, ID_LANG_EN, l("lang"));
 }
 
 /// Relit les controles.
@@ -1118,6 +1177,9 @@ fn read(hwnd: HWND, base: &Config) -> Config {
     c.updates = UpdateMode::from_index(combo_sel(hwnd, ID_UPDATES)).unwrap_or(c.updates);
     c.strip_anim = StripAnim::from_index(combo_sel(hwnd, ID_STRIPANIM)).unwrap_or(c.strip_anim);
     c.diag_view = DiagView::from_index(combo_sel(hwnd, ID_DIAGVIEW)).unwrap_or(c.diag_view);
+    if let Some(l) = with_st(|st| st.lang) {
+        c.lang = l;
+    }
     if let Some((c1, c2)) = with_st(|st| (st.strip_color, st.strip_color2)) {
         c.strip_color = c1;
         c.strip_color2 = c2;
@@ -1232,6 +1294,104 @@ fn pick_color(hwnd: HWND, second: bool) {
     }
 }
 
+/// Titre de la fenetre, dans la langue active.
+fn window_title() -> String {
+    tf!("PANIC {} — Paramètres", "PANIC {} — Settings", panic_core::VERSION)
+}
+
+/// Clic sur un drapeau : la fenetre passe aussitot dans cette langue, en
+/// gardant ce qui a deja ete modifie. Rien n'est enregistre avant OK.
+fn choose_lang(hwnd: HWND, lang: Lang) {
+    let Some((base, scale)) = with_st(|st| (st.base, st.scale)) else {
+        return;
+    };
+    let mut draft = read(hwnd, &base);
+    draft.lang = lang;
+    with_st(|st| st.lang = lang);
+    super::reg::apply_language(lang);
+    build(hwnd, &draft, scale);
+    let title = wide(&window_title());
+    unsafe {
+        SetWindowTextW(hwnd, title.as_ptr());
+        SetFocus(item(hwnd, if lang == Lang::En { ID_LANG_EN } else { ID_LANG_FR }));
+    }
+}
+
+/// Toile d'un choix de langue : drapeau(x) et nom, cadre bleu si choisi.
+unsafe fn paint_lang_canvas(hwnd: HWND, hdc: HDC, k: isize, w: i32, h: i32) {
+    let Some(mut c) = Canvas::new(w, h, false) else {
+        return;
+    };
+    let face = GetSysColor(COLOR_BTNFACE);
+    let bg = argb(
+        255,
+        (face & 0xFF) as u8,
+        ((face >> 8) & 0xFF) as u8,
+        ((face >> 16) & 0xFF) as u8,
+    );
+    c.clear(bg);
+    let s = with_st(|st| st.scale).unwrap_or(1.0);
+    let english = k == CANVAS_LANG_EN;
+    // Langue effective affichee : celle choisie, ou celle de Windows (Auto).
+    let current = panic_core::i18n::en();
+    let picked = english == current;
+    let (wf, hf) = (w as f32, h as f32);
+    let frame = super::gdip::Path::new();
+    frame.round_rect(1.0, 1.0, wf - 2.0, hf - 2.0, 6.0 * s);
+    if picked {
+        c.fill_path(
+            &super::gdip::Brush::solid(argb(255, SECTION_BG.0, SECTION_BG.1, SECTION_BG.2)),
+            &frame,
+        );
+    }
+    let focused = windows_sys::Win32::UI::Input::KeyboardAndMouse::GetFocus() == hwnd;
+    c.draw_path(
+        &super::gdip::Pen::new(
+            if picked || focused {
+                argb(255, 0, 120, 215)
+            } else {
+                argb(255, 160, 160, 160)
+            },
+            if picked { 2.0 * s } else { s },
+        ),
+        &frame,
+    );
+    let fh = hf * 0.52;
+    let fw = fh * 1.5;
+    let fy = (hf - fh) / 2.0;
+    let mut x = 8.0 * s;
+    if english {
+        draw::flag_uk(&c, x, fy, fw * 1.2, fh);
+        draw::flag_frame(&c, x, fy, fw * 1.2, fh, s);
+        x += fw * 1.2 + 4.0 * s;
+        draw::flag_us(&c, x, fy, fw, fh);
+        draw::flag_frame(&c, x, fy, fw, fh, s);
+        x += fw;
+    } else {
+        draw::flag_fr(&c, x, fy, fw, fh);
+        draw::flag_frame(&c, x, fy, fw, fh, s);
+        x += fw;
+    }
+    let enabled = IsWindowEnabled(hwnd) != 0;
+    let font = super::gdip::Font::new(13.0 * s, if picked { 1 } else { 0 });
+    c.text(
+        if english { "English" } else { "Français" },
+        &font,
+        if enabled {
+            argb(255, 22, 30, 44)
+        } else {
+            argb(255, 140, 140, 140)
+        },
+        x + 8.0 * s,
+        0.0,
+        wf - x - 12.0 * s,
+        hf,
+        false,
+    );
+    c.flush();
+    BitBlt(hdc, 0, 0, w, h, c.dc, 0, 0, SRCCOPY);
+}
+
 fn on_ok(hwnd: HWND) {
     let Some(base) = with_st(|st| st.base) else {
         return;
@@ -1240,8 +1400,8 @@ fn on_ok(hwnd: HWND) {
     if draft.visible_buttons() == 0 {
         util::message(
             hwnd,
-            "PANIC — Paramètres",
-            "Au moins un bouton doit rester affiché.",
+            t("PANIC — Paramètres", "PANIC — Settings"),
+            t("Au moins un bouton doit rester affiché.", "At least one button must remain visible."),
             util::Icon::Warning,
         );
         return;
@@ -1278,6 +1438,11 @@ unsafe extern "system" fn proc_(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) ->
                 ID_STRIPANIM if code == CBN_SELCHANGE => update_preview_timer(hwnd),
                 _ => {}
             }
+            return 0;
+        }
+        WM_APP_LANG => {
+            let lang = Lang::from_index(wp).unwrap_or(Lang::Fr);
+            choose_lang(hwnd, lang);
             return 0;
         }
         WM_TIMER if wp == TIMER_PREVIEW => {
@@ -1345,6 +1510,11 @@ unsafe extern "system" fn proc_(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) ->
                 let _ = st.hwnd;
             }
             SETTINGS_HWND.with(|c| c.set(null_mut()));
+            // Langue essayee puis abandonnee (Annuler) : retour a la langue
+            // en vigueur. Apres OK, les reglages relus la reappliquent.
+            if let Some(l) = with_app(|a| a.cfg.lang) {
+                super::reg::apply_language(l);
+            }
             return 0;
         }
         _ => {}
@@ -1428,6 +1598,11 @@ unsafe extern "system" fn canvas_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
             let mut rc: RECT = std::mem::zeroed();
             GetClientRect(hwnd, &mut rc);
             let (w, h) = (rc.right - rc.left, rc.bottom - rc.top);
+            if k as isize == CANVAS_LANG_FR || k as isize == CANVAS_LANG_EN {
+                paint_lang_canvas(hwnd, hdc, k as isize, w, h);
+                EndPaint(hwnd, &ps);
+                return 0;
+            }
             if k as isize >= CANVAS_SWATCH1 {
                 paint_color_canvas(hwnd, hdc, parent, k as isize, w, h);
                 EndPaint(hwnd, &ps);
@@ -1503,6 +1678,27 @@ unsafe extern "system" fn canvas_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
             SetFocus(hwnd);
             let second = GetWindowLongPtrW(hwnd, GWLP_USERDATA) == CANVAS_SWATCH2;
             pick_color(GetParent(hwnd), second);
+            return 0;
+        }
+        WM_LBUTTONDOWN | WM_KEYUP
+            if matches!(
+                GetWindowLongPtrW(hwnd, GWLP_USERDATA),
+                CANVAS_LANG_FR | CANVAS_LANG_EN
+            ) =>
+        {
+            if msg == WM_KEYUP && wp as u16 != VK_SPACE {
+                return 0;
+            }
+            if IsWindowEnabled(hwnd) == 0 {
+                return 0;
+            }
+            let lang = if GetWindowLongPtrW(hwnd, GWLP_USERDATA) == CANVAS_LANG_EN {
+                Lang::En
+            } else {
+                Lang::Fr
+            };
+            // La toile est detruite par la reconstruction : on poste.
+            PostMessageW(GetParent(hwnd), WM_APP_LANG, lang as usize, 0);
             return 0;
         }
         WM_SETFOCUS | WM_KILLFOCUS => {

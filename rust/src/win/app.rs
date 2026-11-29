@@ -15,6 +15,8 @@
 //! * si un message arrive malgre tout pendant un emprunt, il part a
 //!   `DefWindowProcW` au lieu de provoquer une erreur.
 
+use panic_core::i18n::t;
+use panic_core::tf;
 use std::cell::{Cell, RefCell};
 use std::ptr::{null, null_mut};
 
@@ -269,6 +271,7 @@ pub fn load_config(user: &Config, force: Option<UiMode>) -> (Config, Locks) {
         cfg.mode = m;
     }
     cfg.sanitize();
+    reg::apply_language(cfg.lang);
     (cfg, locks)
 }
 
@@ -501,9 +504,10 @@ impl App {
         if self.maint.announce(panic_core::config::UpdateMode::Prompt) {
             self.balloon_kind = Notice::Maintenance;
             self.balloon(
-                "Redémarrage d'entretien conseillé",
-                &format!(
+                t("Redémarrage d'entretien conseillé", "Maintenance restart recommended"),
+                &tf!(
                     "Votre PC fonctionne depuis {} sans redémarrage. Cliquez ici pour en savoir plus.",
+                    "Your PC has been running for {} without a restart. Click here to learn more.",
                     uptime::format_short(util::uptime_secs())
                 ),
             );
@@ -620,17 +624,17 @@ impl App {
             return (draw::firing_text(self.placed[i].kind).to_string(), red);
         }
         if self.panel.armed().is_some() {
-            return ("ARMÉ  —  appuyez sur le champignon".into(), red);
+            return (t("ARMÉ  —  appuyez sur le champignon", "ARMED  —  press the mushroom button").into(), red);
         }
         if self.updates.badge(self.cfg.updates) {
             let orange = argb(255, 255, 170, 40);
             return match self.updates.stage() {
                 updates::Stage::Restart => (
-                    "ÉTAPE 2/2 : REDÉMARREZ  —  cliquez sur la pastille orange".into(),
+                    t("ÉTAPE 2/2 : REDÉMARREZ  —  cliquez sur la pastille orange", "STEP 2/2: RESTART  —  click the orange badge").into(),
                     orange,
                 ),
                 _ => (
-                    "ÉTAPE 1/2 : MISES À JOUR À INSTALLER  —  cliquez sur la pastille orange"
+                    t("ÉTAPE 1/2 : MISES À JOUR À INSTALLER  —  cliquez sur la pastille orange", "STEP 1/2: UPDATES TO INSTALL  —  click the orange badge")
                         .into(),
                     orange,
                 ),
@@ -638,20 +642,21 @@ impl App {
         }
         if self.badge_kind() == draw::Badge::Maintenance {
             return (
-                format!(
+                tf!(
                     "ENTRETIEN : PC allumé depuis {}  —  cliquez sur la pastille bleue",
+                    "MAINTENANCE: PC running for {}  —  click the blue badge",
                     uptime::format_short(util::uptime_secs())
                 ),
                 argb(255, 127, 196, 255),
             );
         }
         if !self.placed.iter().any(|p| p.protected) {
-            return ("ARMÉ  —  un clic suffit".into(), argb(255, 255, 170, 60));
+            return (t("ARMÉ  —  un clic suffit", "ARMED  —  one click is enough").into(), argb(255, 255, 170, 60));
         }
         let t = if self.cfg.guard == Guard::Glass {
-            "VERROUILLÉ  —  brisez la glace"
+            t("VERROUILLÉ  —  brisez la glace", "LOCKED  —  break the glass")
         } else {
-            "VERROUILLÉ  —  cliquez sur un capot"
+            t("VERROUILLÉ  —  cliquez sur un capot", "LOCKED  —  click a cover")
         };
         (t.into(), argb(255, 120, 210, 140))
     }
@@ -664,11 +669,11 @@ impl App {
         let views = self.views(now, false);
         let (status, status_color) = self.status();
         let secs = util::uptime_secs();
-        let up = format!("PC redémarré depuis : {}", uptime::format(secs));
+        let up = tf!("PC redémarré depuis : {}", "PC restarted: {} ago", uptime::format(secs));
         let footer = if self.cfg.protect {
-            "Quitter protégé (voir Paramètres)   ·   roue dentée : paramètres"
+            t("Quitter protégé (voir Paramètres)   ·   roue dentée : paramètres", "Exit protected (see Settings)   ·   gear: settings")
         } else {
-            "Échap : quitter   ·   roue dentée : paramètres"
+            t("Échap : quitter   ·   roue dentée : paramètres", "Esc: exit   ·   gear: settings")
         };
         draw::window(
             &c,
@@ -803,8 +808,8 @@ impl App {
                     fx.push(Fx::UpdatePrompt);
                 } else if self.updates.stage() == updates::Stage::None {
                     fx.push(Fx::Message(
-                        "PANIC — Mises à jour Windows".into(),
-                        "Votre PC est à jour : plus rien à installer ni à redémarrer.".into(),
+                        t("PANIC — Mises à jour Windows", "PANIC — Windows Update").into(),
+                        t("Votre PC est à jour : plus rien à installer ni à redémarrer.", "Your PC is up to date: nothing left to install or restart.").into(),
                         Icon::Info,
                     ));
                 } else {
@@ -1237,19 +1242,20 @@ impl App {
     }
 
     fn tray_tip_text(&self) -> String {
-        let mut t = format!(
+        let mut s = tf!(
             "PANIC — PC redémarré depuis : {}",
+            "PANIC — PC restarted: {} ago",
             uptime::format(util::uptime_secs())
         );
         if self.updates.badge(self.cfg.updates) {
-            t.push_str(match self.updates.stage() {
-                updates::Stage::Restart => "\nMises à jour installées : redémarrez (bouton bleu)",
-                _ => "\nMises à jour à installer : ouvrez Windows Update",
+            s.push_str(match self.updates.stage() {
+                updates::Stage::Restart => t("\nMises à jour installées : redémarrez (bouton bleu)", "\nUpdates installed: restart (blue button)"),
+                _ => t("\nMises à jour à installer : ouvrez Windows Update", "\nUpdates to install: open Windows Update"),
             });
         } else if self.maint.restart_required() {
-            t.push_str("\nRedémarrage d'entretien conseillé (bouton bleu)");
+            s.push_str(t("\nRedémarrage d'entretien conseillé (bouton bleu)", "\nMaintenance restart recommended (blue button)"));
         }
-        t
+        s
     }
 
     /// Intervalle entre deux releves : rapproche juste apres l'ouverture de
@@ -1295,7 +1301,7 @@ impl App {
         // jour deja installees qui attendent le redemarrage pour se finaliser.
         if let Some(r) = &self.wua_last {
             if r.reboot_required {
-                why.push("Windows Update : redémarrage requis".into());
+                why.push(t("Windows Update : redémarrage requis", "Windows Update: restart required").into());
             }
         }
         // Mises a jour seulement « disponibles » : un redemarrage ne les
@@ -1336,14 +1342,16 @@ impl App {
             };
             match stage {
                 updates::Stage::Restart => self.balloon(
-                    "Étape 2/2 : redémarrez le PC",
-                    "Les mises à jour sont installées. Cliquez ici, ou redémarrez avec le \
-                     bouton bleu, pour les finaliser.",
+                    t("Étape 2/2 : redémarrez le PC", "Step 2/2: restart the PC"),
+                    t("Les mises à jour sont installées. Cliquez ici, ou redémarrez avec le \
+                     bouton bleu, pour les finaliser.", "The updates are installed. Click here, or restart with the \
+                     blue button, to finish them."),
                 ),
                 _ => self.balloon(
-                    "Étape 1/2 : mises à jour Windows à installer",
-                    "Cliquez ici pour ouvrir Windows Update, puis sur « Télécharger et \
-                     installer ».",
+                    t("Étape 1/2 : mises à jour Windows à installer", "Step 1/2: Windows updates to install"),
+                    t("Cliquez ici pour ouvrir Windows Update, puis sur « Télécharger et \
+                     installer ».", "Click here to open Windows Update, then on \"Download & \
+                     install\"."),
                 ),
             }
         }
@@ -1352,122 +1360,136 @@ impl App {
 
     /// Diagnostic detaille (menu « Verifier les mises a jour Windows »).
     fn updates_diagnosis(&self) -> String {
-        let yes = |b: bool| if b { "OUI" } else { "non" };
-        let mut t = format!(
+        let yes = |b: bool| if b { t("OUI", "YES") } else { t("non", "no") };
+        let mut out = format!(
             "{}\n\n",
             match self.updates.stage() {
-                updates::Stage::None if self.maint.restart_required() => format!(
+                updates::Stage::None if self.maint.restart_required() => tf!(
                     "À faire : redémarrage d'entretien conseillé (PC allumé depuis {}).",
+                    "To do: maintenance restart recommended (PC running for {}).",
                     uptime::format_short(util::uptime_secs())
                 ),
-                updates::Stage::None => "À faire : rien, le PC est à jour.".to_string(),
-                updates::Stage::Install => format!(
+                updates::Stage::None => t("À faire : rien, le PC est à jour.", "To do: nothing, the PC is up to date.").to_string(),
+                updates::Stage::Install => tf!(
                     "À faire — étape 1 sur 2 : installer {} mise(s) à jour depuis Windows Update \
                      (menu « Ouvrir Windows Update »).",
+                    "To do — step 1 of 2: install {} update(s) from Windows Update \
+                     (\"Open Windows Update\" menu).",
                     self.updates_available
                 ),
-                updates::Stage::Restart => "À faire — étape 2 sur 2 : redémarrer le PC (bouton \
-                                            bleu) pour finaliser les mises à jour installées."
+                updates::Stage::Restart => t("À faire — étape 2 sur 2 : redémarrer le PC (bouton \
+                                            bleu) pour finaliser les mises à jour installées.",
+                    "To do — step 2 of 2: restart the PC (blue button) to finish the installed updates.")
                     .to_string(),
             }
         );
-        t.push_str(&format!("Windows : build {}\n\n", reg::windows_build()));
-        t.push_str("Agent Windows Update :\n");
+        out.push_str(&format!("Windows : build {}\n\n", reg::windows_build()));
+        out.push_str(t("Agent Windows Update :\n", "Windows Update Agent:\n"));
         match &self.wua_last {
             Some(r) => {
-                t.push_str(&format!(
+                out.push_str(&tf!(
                     "  • redémarrage requis : {}\n",
+                    "  • restart required: {}\n",
                     yes(r.reboot_required)
                 ));
                 let (system, drivers) = updates::arrange(&r.available);
-                t.push_str(&format!(
+                out.push_str(&tf!(
                     "  • mises à jour du système non installées : {}\n",
+                    "  • system updates not installed: {}\n",
                     system.len()
                 ));
                 let mut n = 0;
                 for i in &system {
                     n += 1;
                     let etat = if i.downloaded {
-                        "téléchargée"
+                        t("téléchargée", "downloaded")
                     } else {
-                        "à télécharger"
+                        t("à télécharger", "to download")
                     };
-                    t.push_str(&format!("      {n}. {}  ({etat})\n", i.title));
+                    out.push_str(&format!("      {n}. {}  ({etat})\n", i.title));
                 }
                 if !system.is_empty() {
-                    t.push_str(
+                    out.push_str(t(
                         "    Un redémarrage ne les installe pas : utilisez Windows Update\n    \
                          (menu « Ouvrir Windows Update »).\n",
-                    );
+                        "    A restart does not install them: use Windows Update\n    \
+                         (\"Open Windows Update\" menu).\n",
+                    ));
                 }
                 if !drivers.is_empty() {
-                    t.push_str(&format!("  • pilotes : {}\n", drivers.len()));
+                    out.push_str(&tf!("  • pilotes : {}\n", "  • drivers: {}\n", drivers.len()));
                     for i in &drivers {
                         n += 1;
                         let etat = if i.optional {
-                            "facultatif"
+                            t("facultatif", "optional")
                         } else {
-                            "automatique"
+                            t("automatique", "automatic")
                         };
-                        t.push_str(&format!("      {n}. {}  ({etat})\n", i.title));
+                        out.push_str(&format!("      {n}. {}  ({etat})\n", i.title));
                     }
                 }
                 if !r.since_boot.is_empty() {
-                    t.push_str(&format!(
+                    out.push_str(&tf!(
                         "  • installées depuis le démarrage : {}\n",
+                        "  • installed since startup: {}\n",
                         r.since_boot.len()
                     ));
                 }
                 if r.settled > 0 {
-                    t.push_str(&format!(
+                    out.push_str(&tf!(
                         "  • déjà installées d'après l'historique, ignorées : {}\n",
+                        "  • already installed according to the history, ignored: {}\n",
                         r.settled
                     ));
                 }
                 if super::wua::stuck(util::now_ms(), updates::CHECK_EVERY_MS) {
-                    t.push_str(
+                    out.push_str(t(
                         "  • interrogation bloquée (service Windows Update occupé) : ignorée\n",
-                    );
+                        "  • query stuck (Windows Update service busy): ignored\n",
+                    ));
                 }
                 for e in &r.errors {
-                    t.push_str(&format!("  • non interrogé : {e}\n"));
+                    out.push_str(&tf!("  • non interrogé : {e}\n", "  • not queried: {e}\n"));
                 }
             }
-            None => t.push_str("  • pas encore interrogé\n"),
+            None => out.push_str(t("  • pas encore interrogé\n", "  • not queried yet\n")),
         }
-        t.push_str("\nRegistre :\n");
+        out.push_str(t("\nRegistre :\n", "\nRegistry:\n"));
         for (what, on) in reg::update_signals() {
             if what.starts_with("simulation") && !on {
                 continue;
             }
-            t.push_str(&format!(
+            out.push_str(&format!(
                 "  • {what} : {}\n",
-                if on { "présent" } else { "absent" }
+                if on { t("présent", "present") } else { t("absent", "absent") }
             ));
         }
-        t.push_str(&format!(
+        out.push_str(&tf!(
             "\nRéglage « Mises à jour Windows » : {}",
+            "\n\"Windows Update\" setting: {}",
             self.cfg.updates.label()
         ));
         let secs = util::uptime_secs();
-        t.push_str(&if self.cfg.restart_after == 0 {
-            format!(
+        out.push_str(&if self.cfg.restart_after == 0 {
+            tf!(
                 "\nRedémarrage d'entretien : désactivé (PC allumé depuis {})",
+                "\nMaintenance restart: off (PC running for {})",
                 uptime::format_short(secs)
             )
         } else {
-            format!(
+            tf!(
                 "\nRedémarrage d'entretien : conseillé après {} — PC allumé depuis {} : {}",
+                "\nMaintenance restart: recommended after {} — PC running for {}: {}",
                 uptime::threshold_label(self.cfg.restart_after),
                 uptime::format_short(secs),
                 if uptime::maintenance_due(secs, self.cfg.restart_after) {
-                    "seuil atteint"
+                    t("seuil atteint", "threshold reached")
                 } else {
-                    "seuil non atteint"
+                    t("seuil non atteint", "threshold not reached")
                 }
             )
         });
-        t
+        out
     }
 
     /// Notification discrete de la zone de notification (mode overlay).
@@ -1513,11 +1535,11 @@ impl App {
         };
         let checking = super::wua::running();
         let checked = if report.at == 0 {
-            "pas encore vérifié".to_string()
+            t("pas encore vérifié", "not checked yet").to_string()
         } else {
             match util::now_ms().saturating_sub(report.at) / 60_000 {
-                0 => "vérifié à l'instant".to_string(),
-                m => format!("vérifié il y a {m} min"),
+                0 => t("vérifié à l'instant", "checked just now").to_string(),
+                m => tf!("vérifié il y a {m} min", "checked {m} min ago"),
             }
         };
         let (system, drivers) = updates::arrange(&report.available);
@@ -1528,9 +1550,9 @@ impl App {
                 let label = if what.contains("RebootRequired") {
                     "RebootRequired (Windows Update)".to_string()
                 } else if what.contains("RebootPending") {
-                    "RebootPending (composants)".to_string()
+                    t("RebootPending (composants)", "RebootPending (components)").to_string()
                 } else if what.contains("PackagesPending") {
-                    "PackagesPending (indicatif)".to_string()
+                    t("PackagesPending (indicatif)", "PackagesPending (indicative)").to_string()
                 } else if what.contains("UpdateExeVolatile") {
                     "UpdateExeVolatile".to_string()
                 } else {
@@ -1567,9 +1589,10 @@ impl App {
                 uptime::threshold_label(self.cfg.restart_after)
             },
             update_mode: self.cfg.updates.label().to_string(),
-            report: format!(
+            report: tf!(
                 "PANIC {} — État de Windows Update\n{}\n\n{}",
-                env!("CARGO_PKG_VERSION"),
+                "PANIC {} — Windows Update status\n{}\n\n{}",
+                panic_core::VERSION,
                 reg::windows_label(),
                 self.updates_diagnosis()
             ),
@@ -1593,24 +1616,25 @@ impl App {
         let threshold = self.cfg.restart_after;
         let (system, drivers) = updates::arrange(&report.available);
         let fresh = if super::wua::running() {
-            " · Vérification auprès de Windows Update…".to_string()
+            t(" · Vérification auprès de Windows Update…", " · Checking with Windows Update…").to_string()
         } else if report.at == 0 {
             String::new()
         } else {
             let age_min = util::now_ms().saturating_sub(report.at) / 60_000;
             if age_min == 0 {
-                " · Vérifié à l'instant auprès de Windows Update".to_string()
+                t(" · Vérifié à l'instant auprès de Windows Update", " · Checked with Windows Update just now").to_string()
             } else {
-                format!(" · Vérifié il y a {age_min} min auprès de Windows Update")
+                tf!(" · Vérifié il y a {age_min} min auprès de Windows Update", " · Checked with Windows Update {age_min} min ago")
             }
         };
         let footer = if kind == Kind::Maintenance {
-            format!(
+            tf!(
                 "Réglage : Paramètres > Redémarrage d'entretien ({}) · GPO : RestartAfterHours",
+                "Setting: Settings > Maintenance restart ({}) · GPO: RestartAfterHours",
                 uptime::threshold_label(threshold)
             )
         } else {
-            format!("PC redémarré depuis : {}{fresh}", uptime::format(secs))
+            tf!("PC redémarré depuis : {}{fresh}", "PC restarted: {} ago{fresh}", uptime::format(secs))
         };
         Some(super::updwin::View {
             kind,
@@ -1722,34 +1746,41 @@ impl App {
                 let maj = if p.kind != ButtonKind::Reboot || off {
                     String::new()
                 } else if self.updates.stage() == updates::Stage::Restart {
-                    "\nÉtape 2/2 : les mises à jour sont installées, ce bouton les finalise. \
-                     Cliquez sur la pastille orange pour être guidé."
+                    t("\nÉtape 2/2 : les mises à jour sont installées, ce bouton les finalise. \
+                     Cliquez sur la pastille orange pour être guidé.",
+                     "\nStep 2/2: the updates are installed, this button finishes them. \
+                     Click the orange badge to be guided.")
                         .into()
                 } else if self.updates.stage() == updates::Stage::Install {
-                    format!(
+                    tf!(
                         "\nÉtape 1/2 : {} mise(s) à jour à installer d'abord depuis Windows Update \
                          — cliquez sur la pastille orange pour être guidé. Ce bouton ne les installe pas.",
+                        "\nStep 1/2: {} update(s) to install first from Windows Update \
+                         — click the orange badge to be guided. This button does not install them.",
                         self.updates_available
                     )
                 } else {
                     String::new()
                 };
                 let maj = if p.kind == ButtonKind::Reboot && self.maint.restart_required() {
-                    format!(
+                    tf!(
                         "{maj}\nEntretien : PC allumé depuis {} — un redémarrage est conseillé. \
                          Cliquez sur la pastille bleue pour en savoir plus.",
+                        "{maj}\nMaintenance: PC running for {} — a restart is recommended. \
+                         Click the blue badge to learn more.",
                         uptime::format_short(util::uptime_secs())
                     )
                 } else {
                     maj
                 };
                 if self.view == View::Overlay {
-                    format!("{a}\n{b}\nPC redémarré depuis : {up}{maj}\n\nGlissez pour déplacer, clic droit pour le menu.")
+                    tf!("{a}\n{b}\nPC redémarré depuis : {up}{maj}\n\nGlissez pour déplacer, clic droit pour le menu.",
+                        "{a}\n{b}\nPC restarted: {up} ago{maj}\n\nDrag to move, right-click for the menu.")
                 } else {
-                    format!("{a}\n{b}\nPC redémarré depuis : {up}{maj}")
+                    tf!("{a}\n{b}\nPC redémarré depuis : {up}{maj}", "{a}\n{b}\nPC restarted: {up} ago{maj}")
                 }
             }
-            None => format!("PANIC — PC redémarré depuis : {up}"),
+            None => tf!("PANIC — PC redémarré depuis : {up}", "PANIC — PC restarted: {up} ago"),
         };
         self.tip_buf = wide(&text);
         self.tip_buf.as_mut_ptr()
@@ -1765,36 +1796,36 @@ impl App {
                 AppendMenuW(m, MF_STRING | flags, id, w.as_ptr());
             };
             let grey = |locked: bool| if locked { MF_GRAYED } else { 0 };
-            add(ID_SETTINGS, "Paramètres…", 0);
+            add(ID_SETTINGS, t("Paramètres…", "Settings…"), 0);
             if self.view == View::Overlay {
                 add(
                     ID_LOCKPOS,
-                    "Verrouiller la position",
+                    t("Verrouiller la position", "Lock position"),
                     (if self.cfg.lock { MF_CHECKED } else { 0 })
                         | grey(self.locks.is_locked("lock")),
                 );
-                add(ID_RECENTER, "Replacer les boutons au centre", 0);
+                add(ID_RECENTER, t("Replacer les boutons au centre", "Move the buttons back to the centre"), 0);
                 add(
                     ID_SWITCH,
-                    "Basculer en mode fenêtre",
+                    t("Basculer en mode fenêtre", "Switch to window mode"),
                     grey(self.locks.is_locked("mode")),
                 );
             } else {
                 add(
                     ID_SWITCH,
-                    "Basculer en mode overlay",
+                    t("Basculer en mode overlay", "Switch to overlay mode"),
                     grey(self.locks.is_locked("mode")),
                 );
-                add(ID_RECENTER, "Replacer la fenêtre au centre", 0);
+                add(ID_RECENTER, t("Replacer la fenêtre au centre", "Move the window back to the centre"), 0);
             }
-            add(ID_UPDATES, "Vérifier les mises à jour Windows", 0);
-            add(ID_OPEN_WU, "Ouvrir Windows Update", 0);
-            add(ID_HELP, "Aide…", 0);
+            add(ID_UPDATES, t("Vérifier les mises à jour Windows", "Check Windows updates"), 0);
+            add(ID_OPEN_WU, t("Ouvrir Windows Update", "Open Windows Update"), 0);
+            add(ID_HELP, t("Aide…", "Help…"), 0);
             AppendMenuW(m, MF_SEPARATOR, 0, null());
             if self.cfg.protect {
-                add(ID_QUIT, "Quitter  (protégé — voir Paramètres)", MF_GRAYED);
+                add(ID_QUIT, t("Quitter  (protégé — voir Paramètres)", "Exit  (protected — see Settings)"), MF_GRAYED);
             } else {
-                add(ID_QUIT, "Quitter", 0);
+                add(ID_QUIT, t("Quitter", "Exit"), 0);
             }
             m
         }
@@ -1939,20 +1970,26 @@ impl App {
         let mut fx = vec![Fx::Rebuild];
         if !ok {
             fx.push(Fx::Message(
-                "PANIC — Paramètres".into(),
-                "Les réglages n'ont pas pu être enregistrés dans le registre \
-                 (HKCU\\Software\\PanicButton). Ils restent actifs jusqu'à la fermeture."
+                t("PANIC — Paramètres", "PANIC — Settings").into(),
+                t("Les réglages n'ont pas pu être enregistrés dans le registre \
+                 (HKCU\\Software\\PanicButton). Ils restent actifs jusqu'à la fermeture.",
+                 "The settings could not be saved to the registry \
+                 (HKCU\\Software\\PanicButton). They remain active until PANIC is closed.")
                     .into(),
                 Icon::Warning,
             ));
         }
         if self.cfg.mode == UiMode::Direct && before.mode != UiMode::Direct {
             fx.push(Fx::Message(
-                util::APP_TITLE.into(),
-                "Mode direct activé.\n\nAu prochain lancement, PANIC.exe éteindra le PC \
+                util::app_title().into(),
+                t("Mode direct activé.\n\nAu prochain lancement, PANIC.exe éteindra le PC \
                  immédiatement, sans afficher d'interface.\n\nPour revenir aux réglages :\n  \
                  • maintenez la touche Maj (Shift) pendant le lancement,\n  \
-                 • ou lancez  PANIC.exe --settings"
+                 • ou lancez  PANIC.exe --settings",
+                 "Direct mode enabled.\n\nNext time it starts, PANIC.exe will shut the PC down \
+                 immediately, without any interface.\n\nTo get back to the settings:\n  \
+                 • hold the Shift key while starting it,\n  \
+                 • or run  PANIC.exe --settings")
                     .into(),
                 Icon::Info,
             ));
@@ -2065,7 +2102,7 @@ pub fn create_view() {
                     (work.top + work.bottom - h) / 2,
                     w,
                     h,
-                    util::APP_TITLE.to_string(),
+                    util::app_title().to_string(),
                 )
             }
             View::Overlay => {
@@ -2114,12 +2151,12 @@ pub fn create_view() {
     };
 
     let cls = wide(class);
-    let t = wide(&title);
+    let title_w = wide(&title);
     let hwnd = unsafe {
         CreateWindowExW(
             ex,
             cls.as_ptr(),
-            t.as_ptr(),
+            title_w.as_ptr(),
             style,
             x,
             y,
@@ -2134,8 +2171,8 @@ pub fn create_view() {
     if hwnd.is_null() {
         util::message(
             null_mut(),
-            "PANIC — erreur interne",
-            "La fenêtre de PANIC n'a pas pu être créée.",
+            t("PANIC — erreur interne", "PANIC — internal error"),
+            t("La fenêtre de PANIC n'a pas pu être créée.", "The PANIC window could not be created."),
             Icon::Error,
         );
         unsafe { PostQuitMessage(1) };
@@ -2336,8 +2373,8 @@ pub fn run_fx(fx: Vec<Fx>) {
                         let owner = with_app(|a| a.hwnd).unwrap_or(null_mut());
                         util::message(
                             owner,
-                            "PANIC — Mises à jour Windows",
-                            "Votre PC est à jour : plus rien à installer ni à redémarrer.",
+                            t("PANIC — Mises à jour Windows", "PANIC — Windows Update"),
+                            t("Votre PC est à jour : plus rien à installer ni à redémarrer.", "Your PC is up to date: nothing left to install or restart."),
                             Icon::Info,
                         );
                     }
@@ -2382,7 +2419,7 @@ fn fire(i: usize) {
     match kind {
         ButtonKind::Off | ButtonKind::Reboot => {
             if let Err(e) = actions::power(kind == ButtonKind::Reboot) {
-                util::message(hwnd, util::APP_TITLE, &e, Icon::Error);
+                util::message(hwnd, util::app_title(), &e, Icon::Error);
                 release(i);
             }
             // En cas de succes, Windows ferme la session : on reste tel quel.
@@ -2414,8 +2451,8 @@ fn green_action(action: GreenAction, hwnd: HWND, pt: POINT) {
                 if warn {
                     util::message(
                         hwnd,
-                        util::APP_TITLE,
-                        "Windows n'autorise pas encore le Ctrl+Alt+Suppr logiciel sur ce poste.\n\n\
+                        util::app_title(),
+                        t("Windows n'autorise pas encore le Ctrl+Alt+Suppr logiciel sur ce poste.\n\n\
                          Quatre conditions sont exigées par le système :\n  \
                          • PANIC.exe compilé avec uiAccess=\"true\" dans son manifeste ;\n  \
                          • PANIC.exe signé numériquement (Authenticode) ;\n  \
@@ -2424,6 +2461,15 @@ fn green_action(action: GreenAction, hwnd: HWND, pt: POINT) {
                          activée pour les applications.\n\n\
                          Voir la rubrique « Le bouton vert » dans l'Aide.\n\n\
                          En attendant, le menu de sécurité s'affiche à la place.",
+                         "Windows does not allow software Ctrl+Alt+Del on this PC yet.\n\n\
+                         The system requires four conditions:\n  \
+                         • PANIC.exe built with uiAccess=\"true\" in its manifest;\n  \
+                         • PANIC.exe digitally signed (Authenticode);\n  \
+                         • installed in C:\\Program Files\\… or system32;\n  \
+                         • policy \"Disable or enable software Secure Attention Sequence\" \
+                         enabled for applications.\n\n\
+                         See \"The green button\" in Help.\n\n\
+                         Meanwhile, the security menu is shown instead."),
                         Icon::Info,
                     );
                 }
@@ -2452,16 +2498,16 @@ fn green_menu(hwnd: HWND, pt: POINT) {
     let id = unsafe {
         let m = CreatePopupMenu();
         for (id, text) in [
-            (ID_G_LOCK, "Verrouiller la session"),
-            (ID_G_TASKMGR, "Gestionnaire des tâches"),
-            (ID_G_SWITCH, "Changer d'utilisateur"),
-            (ID_G_LOGOFF, "Fermer la session"),
+            (ID_G_LOCK, GreenAction::Lock.label()),
+            (ID_G_TASKMGR, GreenAction::TaskMgr.label()),
+            (ID_G_SWITCH, GreenAction::Switch.label()),
+            (ID_G_LOGOFF, GreenAction::Logoff.label()),
         ] {
             let w = wide(text);
             AppendMenuW(m, MF_STRING, id, w.as_ptr());
         }
         AppendMenuW(m, MF_SEPARATOR, 0, null());
-        let w = wide("Services Windows");
+        let w = wide(GreenAction::Services.label());
         AppendMenuW(m, MF_STRING, ID_G_SERVICES, w.as_ptr());
         SetForegroundWindow(hwnd);
         let id = TrackPopupMenu(
@@ -2873,13 +2919,16 @@ fn update_prompt() {
     let choice = match picked {
         Some(c) => c,
         None if kind == Kind::Maintenance => {
-            let text = wide(&format!(
+            let text = wide(&tf!(
                 "Votre PC fonctionne depuis {} sans redémarrage.\n\n\
                  Un redémarrage est conseillé. Redémarrer maintenant ? Les applications \
                  ouvertes seront fermées.\n\n(Non : rappel dans 1 heure.)",
+                "Your PC has been running for {} without a restart.\n\n\
+                 A restart is recommended. Restart now? Open applications \
+                 will be closed.\n\n(No: reminder in 1 hour.)",
                 uptime::format_short(secs)
             ));
-            let title = wide("PANIC — Redémarrage d'entretien");
+            let title = wide(t("PANIC — Redémarrage d'entretien", "PANIC — Maintenance restart"));
             let r = unsafe {
                 MessageBoxW(
                     hwnd,
@@ -2895,49 +2944,60 @@ fn update_prompt() {
             }
         }
         None => {
-            let title = wide("PANIC — Mises à jour Windows");
+            let title = wide(t("PANIC — Mises à jour Windows", "PANIC — Windows Update"));
             let (main_t, content_t, footer_t, b1_t, b1_id) = if install {
                 let mut list = String::new();
-                for t in titles.iter().take(4) {
-                    list.push_str(&format!("\n  •  {t}"));
+                for ti in titles.iter().take(4) {
+                    list.push_str(&format!("\n  •  {ti}"));
                 }
                 if titles.len() > 4 {
-                    list.push_str(&format!("\n  •  … et {} autre(s)", titles.len() - 4));
+                    list.push_str(&tf!("\n  •  … et {} autre(s)", "\n  •  … and {} more", titles.len() - 4));
                 }
                 (
-                    "Étape 1 sur 2 : installer les mises à jour Windows".to_string(),
-                    format!(
+                    t("Étape 1 sur 2 : installer les mises à jour Windows", "Step 1 of 2: install the Windows updates").to_string(),
+                    tf!(
                         "Des mises à jour sont prêtes pour votre PC. Pour les installer :\n\n\
                  1.  Cliquez ci-dessous sur « Ouvrir Windows Update ».\n\
                  2.  Dans la fenêtre qui s'ouvre, cliquez sur « Télécharger et installer » \
                  (ou « Installer tout »). Vous pouvez continuer à travailler pendant ce temps.\n\
                  3.  Quand c'est terminé, PANIC vous proposera de redémarrer : ce sera \
                  l'étape 2.{}",
+                        "Updates are ready for your PC. To install them:\n\n\
+                 1.  Click \"Open Windows Update\" below.\n\
+                 2.  In the window that opens, click \"Download & install\" \
+                 (or \"Install all\"). You can keep working meanwhile.\n\
+                 3.  When it is done, PANIC will offer to restart: that is \
+                 step 2.{}",
                         if list.is_empty() {
                             String::new()
                         } else {
-                            format!("\n\nÀ installer :{list}")
+                            tf!("\n\nÀ installer :{list}", "\n\nTo install:{list}")
                         }
                     ),
-                    "Le bouton bleu seul n'installe pas ces mises à jour : il faut d'abord passer \
-             par Windows Update."
+                    t("Le bouton bleu seul n'installe pas ces mises à jour : il faut d'abord passer \
+             par Windows Update.", "The blue button alone does not install these updates: go through \
+             Windows Update first.")
                         .to_string(),
-                    "Ouvrir Windows Update\nPour télécharger et installer les mises à jour."
+                    t("Ouvrir Windows Update\nPour télécharger et installer les mises à jour.", "Open Windows Update\nTo download and install the updates.")
                         .to_string(),
                     BTN_OPEN_WU,
                 )
             } else {
                 (
-            "Étape 2 sur 2 : redémarrer le PC pour finaliser les mises à jour".to_string(),
-            format!(
+            t("Étape 2 sur 2 : redémarrer le PC pour finaliser les mises à jour", "Step 2 of 2: restart the PC to finish the updates").to_string(),
+            tf!(
                 "Les mises à jour sont installées. Elles ne seront terminées qu'après un vrai \
                  redémarrage du PC — éteindre puis rallumer ne suffit pas, à cause du démarrage \
                  rapide de Windows.\n\nPC redémarré depuis : {}.",
+                "The updates are installed. They will only be finished after a real \
+                 restart of the PC — shutting down and switching on again is not enough, because of \
+                 Windows fast startup.\n\nPC restarted: {} ago.",
                 uptime::format(util::uptime_secs())
             ),
-            format!("Détecté : {why}"),
-            "Redémarrer maintenant\nLes applications ouvertes seront fermées : enregistrez \
-             d'abord votre travail."
+            tf!("Détecté : {why}", "Detected: {why}"),
+            t("Redémarrer maintenant\nLes applications ouvertes seront fermées : enregistrez \
+             d'abord votre travail.", "Restart now\nOpen applications will be closed: save \
+             your work first.")
                 .to_string(),
             BTN_RESTART,
         )
@@ -2946,8 +3006,8 @@ fn update_prompt() {
             let content = wide(&content_t);
             let footer = wide(&footer_t);
             let b1 = wide(&b1_t);
-            let b2 = wide("Me le rappeler dans 1 heure");
-            let b3 = wide("Me le rappeler dans 4 heures");
+            let b2 = wide(t("Me le rappeler dans 1 heure", "Remind me in 1 hour"));
+            let b3 = wide(t("Me le rappeler dans 4 heures", "Remind me in 4 hours"));
             let buttons = [
                 TASKDIALOG_BUTTON {
                     nButtonID: b1_id,
@@ -2984,13 +3044,19 @@ fn update_prompt() {
             if hr != 0 {
                 // Controles communs v6 indisponibles : simple question Oui/Non.
                 let text = wide(if install {
-                    "Des mises à jour Windows sont à installer.\n\n\
+                    t("Des mises à jour Windows sont à installer.\n\n\
              Ouvrir Windows Update maintenant ? Cliquez ensuite sur « Télécharger et \
-             installer ».\n\n(Non : rappel dans 1 heure.)"
+             installer ».\n\n(Non : rappel dans 1 heure.)",
+             "Windows updates are waiting to be installed.\n\n\
+             Open Windows Update now? Then click \"Download & \
+             install\".\n\n(No: reminder in 1 hour.)")
                 } else {
-                    "Les mises à jour Windows sont installées et attendent un redémarrage.\n\n\
+                    t("Les mises à jour Windows sont installées et attendent un redémarrage.\n\n\
              Redémarrer maintenant ? Les applications ouvertes seront fermées.\n\n\
-             (Non : rappel dans 1 heure.)"
+             (Non : rappel dans 1 heure.)",
+             "The Windows updates are installed and waiting for a restart.\n\n\
+             Restart now? Open applications will be closed.\n\n\
+             (No: reminder in 1 hour.)")
                 });
                 let r = unsafe {
                     MessageBoxW(
@@ -3016,7 +3082,7 @@ fn update_prompt() {
             log("mises a jour : redemarrage demande par l'utilisateur");
             sound::stop();
             if let Err(e) = actions::power(true) {
-                util::message(hwnd, util::APP_TITLE, &e, Icon::Error);
+                util::message(hwnd, util::app_title(), &e, Icon::Error);
             }
         }
         BTN_MUCH_LATER => {

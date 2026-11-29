@@ -1,6 +1,7 @@
 //! Acces au registre : reglages de l'utilisateur, strategies, lancement
 //! automatique.
 
+use panic_core::i18n::t;
 use windows_sys::Win32::Foundation::ERROR_SUCCESS;
 use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegCreateKeyExW, RegDeleteKeyW, RegDeleteValueW, RegEnumValueW, RegOpenKeyExW,
@@ -136,6 +137,24 @@ fn current_version_string(name: &str) -> Option<String> {
     (r == ERROR_SUCCESS && ty == REG_SZ).then(|| from_wide(&buf).trim().to_string())
 }
 
+#[link(name = "kernel32")]
+extern "system" {
+    fn GetUserDefaultUILanguage() -> u16;
+}
+
+/// Windows est-il affiche en francais (langue d'interface de l'utilisateur) ?
+pub fn windows_is_french() -> bool {
+    // LANG_FRENCH = 0x0C, quelle que soit la variante (France, Belgique,
+    // Canada, Suisse...).
+    let lang = unsafe { GetUserDefaultUILanguage() };
+    lang & 0x3FF == 0x0C
+}
+
+/// Applique la langue de l'interface choisie dans la configuration.
+pub fn apply_language(lang: panic_core::Lang) {
+    panic_core::i18n::set_english(lang.is_english(windows_is_french()));
+}
+
 /// Numero de build de Windows (`CurrentBuildNumber`), 0 si illisible.
 /// 14393 = Windows 10 1607 (LTSB 2016), 16299 = 1709, 22000 = Windows 11.
 pub fn windows_build() -> u32 {
@@ -158,7 +177,7 @@ pub fn windows_label() -> String {
         .or_else(|| current_version_string("ReleaseId"))
         .unwrap_or_default();
     match (build, version.is_empty()) {
-        (0, _) => "Windows (version inconnue)".into(),
+        (0, _) => t("Windows (version inconnue)", "Windows (unknown version)").into(),
         (b, true) => format!("{name} · build {b}"),
         (b, false) => format!("{name} {version} · build {b}"),
     }

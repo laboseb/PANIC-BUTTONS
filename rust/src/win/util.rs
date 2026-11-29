@@ -1,6 +1,7 @@
 //! Petits outils communs a toute la coquille Win32 : chaines larges, journal,
 //! boites de message, horloge, mise a l'echelle DPI.
 
+use panic_core::i18n::t;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
@@ -60,7 +61,10 @@ pub fn uptime_secs() -> u64 {
 //  Boites de message
 // ---------------------------------------------------------------------------
 
-pub const APP_TITLE: &str = "PANIC — Arrêt / Redémarrage d'urgence";
+/// Titre des boites de message.
+pub fn app_title() -> &'static str {
+    t("PANIC — Arrêt / Redémarrage d'urgence", "PANIC — Emergency shutdown / restart")
+}
 
 pub enum Icon {
     Info,

@@ -14,6 +14,8 @@
 //! direct quand l'Agent Windows Update repond. « Copier le diagnostic » met
 //! le texte complet dans le presse-papiers, pour un ticket ou un courriel.
 
+use panic_core::i18n::t;
+use panic_core::tf;
 use std::cell::{Cell, RefCell};
 use std::ptr::{null, null_mut};
 
@@ -246,10 +248,10 @@ pub fn show(owner: HWND, view: View) -> Choice {
     DONE.with(|c| c.set(false));
     RESULT.with(|c| c.set(Choice::Close));
     let cls = wide(CLASS);
-    let title = wide(concat!(
-        "PANIC ",
-        env!("CARGO_PKG_VERSION"),
-        " — État de Windows Update"
+    let title = wide(&tf!(
+        "PANIC {} — État de Windows Update",
+        "PANIC {} — Windows Update status",
+        panic_core::VERSION
     ));
     let hwnd = unsafe {
         CreateWindowExW(
@@ -426,35 +428,36 @@ fn verdict_texts(v: &View) -> (u32, &'static str, String, String) {
         Verdict::UpToDate => (
             GREEN,
             "✓",
-            "TOUT EST EN ORDRE".into(),
-            "Votre PC est à jour".into(),
+            t("TOUT EST EN ORDRE", "ALL IS WELL").into(),
+            t("Votre PC est à jour", "Your PC is up to date").into(),
         ),
         Verdict::Install(n) => (
             ORANGE,
             "!",
-            "ÉTAPE 1 SUR 2".into(),
-            format!(
+            t("ÉTAPE 1 SUR 2", "STEP 1 OF 2").into(),
+            tf!(
                 "{n} mise{} à jour à installer",
+                "{n} update{} to install",
                 if n > 1 { "s" } else { "" }
             ),
         ),
         Verdict::Restart => (
             ORANGE,
             "!",
-            "ÉTAPE 2 SUR 2".into(),
-            "Redémarrez le PC pour terminer".into(),
+            t("ÉTAPE 2 SUR 2", "STEP 2 OF 2").into(),
+            t("Redémarrez le PC pour terminer", "Restart the PC to finish").into(),
         ),
         Verdict::Maintenance => (
             SKY,
             "↻",
-            "ENTRETIEN DU PC".into(),
-            "Un redémarrage est conseillé".into(),
+            t("ENTRETIEN DU PC", "PC MAINTENANCE").into(),
+            t("Un redémarrage est conseillé", "A restart is recommended").into(),
         ),
         Verdict::Unknown => (
             GREY,
             "?",
-            "VÉRIFICATION INCOMPLÈTE".into(),
-            "Windows Update n'a pas répondu".into(),
+            t("VÉRIFICATION INCOMPLÈTE", "CHECK INCOMPLETE").into(),
+            t("Windows Update n'a pas répondu", "Windows Update did not answer").into(),
         ),
     }
 }
@@ -521,7 +524,7 @@ fn render(c: &Canvas, st: &State, w: f32, s: f32) -> (f32, Vec<(Btn, (f32, f32, 
     }
     let tx = pad + 2.0 * r + 16.0 * s;
     let step = if v.checking {
-        "VÉRIFICATION AUPRÈS DE WINDOWS UPDATE…".to_string()
+        t("VÉRIFICATION AUPRÈS DE WINDOWS UPDATE…", "CHECKING WITH WINDOWS UPDATE…").to_string()
     } else {
         format!("{step}  ·  {}", v.checked.to_uppercase())
     };
@@ -609,15 +612,15 @@ fn render(c: &Canvas, st: &State, w: f32, s: f32) -> (f32, Vec<(Btn, (f32, f32, 
     };
     let action = v.has_action();
     if action || v.expert {
-        place(Btn::OpenWu, "Ouvrir Windows Update", action, false, &mut x);
+        place(Btn::OpenWu, t("Ouvrir Windows Update", "Open Windows Update"), action, false, &mut x);
     }
     let copy_label = if st.copied {
-        "Diagnostic copié"
+        t("Diagnostic copié", "Diagnostic copied")
     } else {
-        "Copier le diagnostic"
+        t("Copier le diagnostic", "Copy diagnostic")
     };
     place(Btn::Copy, copy_label, false, false, &mut x);
-    place(Btn::Close, "Fermer", !action, true, &mut x);
+    place(Btn::Close, t("Fermer", "Close"), !action, true, &mut x);
     (y + fh, rects)
 }
 
@@ -662,22 +665,22 @@ fn render_simple(c: &Canvas, v: &View, f: &Fonts, pad: f32, inner: f32, s: f32, 
     let (dot, txt, value) = if v.required > 0 {
         (ORANGE, ORANGE_TXT, v.required.to_string())
     } else {
-        (GREEN, GREEN_TXT, "aucune".to_string())
+        (GREEN, GREEN_TXT, t("aucune", "none").to_string())
     };
-    y = row(c, y, dot, "Mises à jour à installer", &value, txt, "");
+    y = row(c, y, dot, t("Mises à jour à installer", "Updates to install"), &value, txt, "");
     let (dot, txt, value) = if v.restart_required {
-        (ORANGE, ORANGE_TXT, "oui")
+        (ORANGE, ORANGE_TXT, t("oui", "yes"))
     } else {
-        (GREEN, GREEN_TXT, "non")
+        (GREEN, GREEN_TXT, t("non", "no"))
     };
-    y = row(c, y, dot, "Redémarrage requis", value, txt, "");
+    y = row(c, y, dot, t("Redémarrage requis", "Restart required"), value, txt, "");
     let (mdot, mtxt, _) = maintenance_state(v);
     let extra = if v.threshold_hours == 0 {
         String::new()
     } else {
         format!(" / {}", v.threshold)
     };
-    y = row(c, y, mdot, "PC allumé depuis", &v.uptime, mtxt, &extra);
+    y = row(c, y, mdot, t("PC allumé depuis", "PC running for"), &v.uptime, mtxt, &extra);
     y = row(c, y, GREY, &v.windows, "", SOFT, "");
 
     // Une phrase : tout va bien, ou ce qui est actif.
@@ -688,37 +691,45 @@ fn render_simple(c: &Canvas, v: &View, f: &Fonts, pad: f32, inner: f32, s: f32, 
         .map(|(n, _, _)| n.as_str())
         .collect();
     let note = if !v.errors.is_empty() && v.verdict == Verdict::Unknown {
-        "Windows Update n'a pas pu être interrogé (service arrêté, stratégie de l'entreprise ?). \
-         « Copier le diagnostic » donne le détail pour le support."
+        t("Windows Update n'a pas pu être interrogé (service arrêté, stratégie de l'entreprise ?). \
+         « Copier le diagnostic » donne le détail pour le support.",
+         "Windows Update could not be queried (service stopped, organisation policy?). \
+         \"Copy diagnostic\" gives the details for support.")
+            .to_string()
+    } else if active.is_empty() && !v.agent_reboot && v.required > 0 {
+        t("Des mises à jour attendent d'être installées : « Ouvrir Windows Update », puis \
+           « Télécharger et installer ». Aucun redémarrage n'est demandé pour l'instant.",
+          "Updates are waiting to be installed: \"Open Windows Update\", then \
+           \"Download & install\". No restart is requested yet.")
             .to_string()
     } else if active.is_empty() && !v.agent_reboot {
-        "Tous les signaux sont au vert (Agent Windows Update et registre). Détail : bouton « Copier \
-         le diagnostic »."
+        t("Tous les signaux sont au vert (Agent Windows Update et registre). Détail : bouton « Copier \
+         le diagnostic ».", "All signals are green (Windows Update Agent and registry). Details: \
+         \"Copy diagnostic\" button.")
             .to_string()
     } else {
-        let mut t = String::from("Signal actif : ");
+        let mut out = String::from(t("Signal actif : ", "Active signal: "));
         if v.agent_reboot {
-            t.push_str("Windows Update demande un redémarrage");
+            out.push_str(t("Windows Update demande un redémarrage", "Windows Update asks for a restart"));
             if !active.is_empty() {
-                t.push_str(" ; ");
+                out.push_str(" ; ");
             }
         }
-        t.push_str(&active.join(" ; "));
-        t.push('.');
-        t
+        out.push_str(&active.join(" ; "));
+        out.push('.');
+        out
     };
     y += 10.0 * s;
     y += c.paragraph(&note, &f.small, SOFT, pad, y, inner, false);
     if v.optional_drivers > 0 {
         y += 4.0 * s;
-        let t = format!(
-            "{} pilote{} facultatif{} disponible{} dans Windows Update (sans urgence).",
-            v.optional_drivers,
-            if v.optional_drivers > 1 { "s" } else { "" },
-            if v.optional_drivers > 1 { "s" } else { "" },
-            if v.optional_drivers > 1 { "s" } else { "" }
+        let pl = if v.optional_drivers > 1 { "s" } else { "" };
+        let msg = tf!(
+            "{} pilote{pl} facultatif{pl} disponible{pl} dans Windows Update (sans urgence).",
+            "{} optional driver{pl} available in Windows Update (not urgent).",
+            v.optional_drivers
         );
-        y += c.paragraph(&t, &f.small, SOFT, pad, y, inner, false);
+        y += c.paragraph(&msg, &f.small, SOFT, pad, y, inner, false);
     }
     y + 8.0 * s
 }
@@ -732,45 +743,42 @@ fn render_expert(c: &Canvas, v: &View, f: &Fonts, pad: f32, inner: f32, s: f32, 
     let (mdot, mtxt, ratio) = maintenance_state(v);
     let cards: [(&str, u32, u32, String, String); 3] = [
         (
-            "MISES À JOUR",
+            t("MISES À JOUR", "UPDATES"),
             if v.required > 0 { ORANGE } else { GREEN },
             if v.required > 0 { ORANGE_TXT } else { INK },
             if v.required > 0 {
-                format!("{} à installer", v.required)
+                tf!("{} à installer", "{} to install", v.required)
             } else {
-                "Aucune".into()
+                t("Aucune", "None").into()
             },
-            format!(
-                "{} pilote{} facultatif{}",
-                v.optional_drivers,
-                if v.optional_drivers > 1 { "s" } else { "" },
-                if v.optional_drivers > 1 { "s" } else { "" }
-            ),
+            {
+                let pl = if v.optional_drivers > 1 { "s" } else { "" };
+                tf!("{} pilote{pl} facultatif{pl}", "{} optional driver{pl}", v.optional_drivers)
+            },
         ),
         (
-            "REDÉMARRAGE",
+            t("REDÉMARRAGE", "RESTART"),
             if v.restart_required { ORANGE } else { GREEN },
             if v.restart_required { ORANGE_TXT } else { INK },
             if v.restart_required {
-                "Requis".into()
+                t("Requis", "Required").into()
             } else {
-                "Non requis".into()
+                t("Non requis", "Not required").into()
             },
-            format!(
-                "{} installée{} depuis le démarrage",
-                v.since_boot,
-                if v.since_boot > 1 { "s" } else { "" }
-            ),
+            {
+                let pl = if v.since_boot > 1 { "s" } else { "" };
+                tf!("{} installée{pl} depuis le démarrage", "{} installed since startup", v.since_boot)
+            },
         ),
         (
-            "ENTRETIEN",
+            t("ENTRETIEN", "MAINTENANCE"),
             mdot,
             mtxt,
             v.uptime.clone(),
             if v.threshold_hours == 0 {
-                "désactivé".into()
+                t("désactivé", "off").into()
             } else {
-                format!("seuil : {}", v.threshold)
+                tf!("seuil : {}", "threshold: {}", v.threshold)
             },
         ),
     ];
@@ -872,26 +880,26 @@ fn render_expert(c: &Canvas, v: &View, f: &Fonts, pad: f32, inner: f32, s: f32, 
     };
     let yes_no = |on: bool| {
         if on {
-            ("oui", ORANGE_TXT)
+            (t("oui", "yes"), ORANGE_TXT)
         } else {
-            ("non", GREEN_TXT)
+            (t("non", "no"), GREEN_TXT)
         }
     };
-    y = section(c, y, "DÉTAILS TECHNIQUES (POUR LE SUPPORT)");
+    y = section(c, y, t("DÉTAILS TECHNIQUES (POUR LE SUPPORT)", "TECHNICAL DETAILS (FOR SUPPORT)"));
     y = row(c, y, "Windows", &v.windows, SOFT, false);
-    let (t, col) = yes_no(v.agent_reboot);
+    let (yn, col) = yes_no(v.agent_reboot);
     y = row(
         c,
         y,
-        "Agent Windows Update — redémarrage requis",
-        t,
+        t("Agent Windows Update — redémarrage requis", "Windows Update Agent — restart required"),
+        yn,
         col,
         true,
     );
     y = row(
         c,
         y,
-        "Agent — mises à jour non installées",
+        t("Agent — mises à jour non installées", "Agent — updates not installed"),
         &v.required.to_string(),
         if v.required > 0 {
             ORANGE_TXT
@@ -900,14 +908,14 @@ fn render_expert(c: &Canvas, v: &View, f: &Fonts, pad: f32, inner: f32, s: f32, 
         },
         true,
     );
-    for t in v.titles.iter().take(5) {
-        y = row(c, y, &format!("      {t}"), "", SOFT, false);
+    for ti in v.titles.iter().take(5) {
+        y = row(c, y, &format!("      {ti}"), "", SOFT, false);
     }
     if v.titles.len() > 5 {
         y = row(
             c,
             y,
-            &format!("      … et {} autre(s)", v.titles.len() - 5),
+            &tf!("      … et {} autre(s)", "      … and {} more", v.titles.len() - 5),
             "",
             SOFT,
             false,
@@ -916,7 +924,7 @@ fn render_expert(c: &Canvas, v: &View, f: &Fonts, pad: f32, inner: f32, s: f32, 
     y = row(
         c,
         y,
-        "Agent — pilotes facultatifs",
+        t("Agent — pilotes facultatifs", "Agent — optional drivers"),
         &v.optional_drivers.to_string(),
         SOFT,
         true,
@@ -924,7 +932,7 @@ fn render_expert(c: &Canvas, v: &View, f: &Fonts, pad: f32, inner: f32, s: f32, 
     y = row(
         c,
         y,
-        "Agent — installées depuis le démarrage",
+        t("Agent — installées depuis le démarrage", "Agent — installed since startup"),
         &v.since_boot.to_string(),
         SOFT,
         true,
@@ -933,7 +941,7 @@ fn render_expert(c: &Canvas, v: &View, f: &Fonts, pad: f32, inner: f32, s: f32, 
         y = row(
             c,
             y,
-            "Agent — écartées d'après l'historique",
+            t("Agent — écartées d'après l'historique", "Agent — set aside per the history"),
             &v.settled.to_string(),
             SOFT,
             true,
@@ -943,35 +951,35 @@ fn render_expert(c: &Canvas, v: &View, f: &Fonts, pad: f32, inner: f32, s: f32, 
         y = row(
             c,
             y,
-            &format!("Agent — non interrogé : {e}"),
+            &tf!("Agent — non interrogé : {e}", "Agent — not queried: {e}"),
             "",
             RED_TXT,
             false,
         );
     }
     for (name, on, indicative) in &v.signals {
-        let label = format!("Registre — {name}");
-        let (t, col) = if *on {
-            ("présent", if *indicative { SOFT } else { ORANGE_TXT })
+        let label = tf!("Registre — {name}", "Registry — {name}");
+        let (state, col) = if *on {
+            (t("présent", "present"), if *indicative { SOFT } else { ORANGE_TXT })
         } else {
-            ("absent", GREEN_TXT)
+            (t("absent", "absent"), GREEN_TXT)
         };
-        y = row(c, y, &label, t, col, true);
+        y = row(c, y, &label, state, col, true);
     }
     y += 8.0 * s;
-    y = section(c, y, "RÉGLAGES");
-    y = row(c, y, "Mises à jour Windows", &v.update_mode, SOFT, true);
+    y = section(c, y, t("RÉGLAGES", "SETTINGS"));
+    y = row(c, y, t("Mises à jour Windows", "Windows updates"), &v.update_mode, SOFT, true);
     let maint = if v.threshold_hours == 0 {
-        "désactivé".to_string()
+        t("désactivé", "off").to_string()
     } else {
-        format!("conseillé après {}", v.threshold)
+        tf!("conseillé après {}", "recommended after {}", v.threshold)
     };
-    y = row(c, y, "Redémarrage d'entretien", &maint, SOFT, true);
+    y = row(c, y, t("Redémarrage d'entretien", "Maintenance restart"), &maint, SOFT, true);
     y = row(
         c,
         y,
-        "Présentation de cette fenêtre",
-        "vue expert",
+        t("Présentation de cette fenêtre", "Layout of this window"),
+        t("vue expert", "expert view"),
         SOFT,
         true,
     );
@@ -1170,14 +1178,14 @@ pub fn export_samples(dir: &std::path::Path, s: f32) -> usize {
         expert,
         verdict,
         checking: false,
-        checked: "vérifié à l'instant".into(),
+        checked: t("vérifié à l'instant", "checked just now").into(),
         windows: "Windows 11 24H2 · build 26100".into(),
         required: if verdict == Verdict::Install(2) { 2 } else { 0 },
         optional_drivers: if verdict == Verdict::Install(2) { 2 } else { 0 },
         titles: if verdict == Verdict::Install(2) {
             vec![
-                "Mise à jour cumulative pour Windows 11, version 24H2 (KB5066835)".into(),
-                "Mise à jour de sécurité pour Microsoft .NET 8.0 (KB5133966)".into(),
+                t("Mise à jour cumulative pour Windows 11, version 24H2 (KB5066835)", "Cumulative Update for Windows 11, version 24H2 (KB5066835)").into(),
+                t("Mise à jour de sécurité pour Microsoft .NET 8.0 (KB5133966)", "Security Update for Microsoft .NET 8.0 (KB5133966)").into(),
             ]
         } else {
             Vec::new()
@@ -1189,12 +1197,12 @@ pub fn export_samples(dir: &std::path::Path, s: f32) -> usize {
         errors: Vec::new(),
         signals: vec![
             ("RebootRequired (Windows Update)".into(), false, false),
-            ("RebootPending (composants)".into(), false, false),
-            ("PackagesPending (indicatif)".into(), false, true),
+            (t("RebootPending (composants)", "RebootPending (components)").into(), false, false),
+            (t("PackagesPending (indicatif)", "PackagesPending (indicative)").into(), false, true),
             ("UpdateExeVolatile".into(), false, false),
         ],
         uptime: if verdict == Verdict::Install(2) {
-            "3 jours 4 h".into()
+            panic_core::uptime::format_short((3 * 24 + 4) * 3600)
         } else {
             "44 min".into()
         },
@@ -1204,8 +1212,8 @@ pub fn export_samples(dir: &std::path::Path, s: f32) -> usize {
             44 * 60
         },
         threshold_hours: 120,
-        threshold: "5 jours".into(),
-        update_mode: "Signaler et guider pas à pas".into(),
+        threshold: panic_core::uptime::threshold_label(120),
+        update_mode: panic_core::config::UpdateMode::Prompt.label().into(),
         report: String::new(),
     };
     let _ = std::fs::create_dir_all(dir);

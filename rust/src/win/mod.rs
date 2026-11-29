@@ -17,6 +17,8 @@ mod updwin;
 mod util;
 mod wua;
 
+use panic_core::i18n::t;
+use panic_core::tf;
 use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Foundation::{
@@ -65,10 +67,12 @@ fn install_panic_hook() {
         log(&msg);
         util::message(
             null_mut(),
-            "PANIC — erreur interne",
-            &format!(
+            t("PANIC — erreur interne", "PANIC — internal error"),
+            &tf!(
                 "PANIC a rencontré une erreur interne et doit se fermer.\n\n{info}\n\n\
-                 Relancez avec  PANIC.exe --log  pour un journal complet dans %TEMP%\\PANIC.log"
+                 Relancez avec  PANIC.exe --log  pour un journal complet dans %TEMP%\\PANIC.log",
+                "PANIC hit an internal error and must close.\n\n{info}\n\n\
+                 Run  PANIC.exe --log  again for a full log in %TEMP%\\PANIC.log"
             ),
             Icon::Error,
         );
@@ -136,12 +140,17 @@ pub fn run() -> i32 {
             .get(2)
             .and_then(|v| v.parse::<f32>().ok())
             .unwrap_or(2.0);
+        // Langue des figures : 3e argument « en » ou « fr » (defaut fr).
+        panic_core::i18n::set_english(args.get(3).is_some_and(|l| l == "en"));
         let _g = init_ui();
         let n = help::export_figures(&dir, s)
             + updwin::export_samples(&dir, s)
             + diagwin::export_samples(&dir, s);
         return if n > 0 { 0 } else { 1 };
     }
+    // Langue de l'interface des le depart (messages de la ligne de
+    // commande, aide) ; la configuration effective la confirmera.
+    reg::apply_language(app::load_user().lang);
     let parsed = cli::parse(&args);
     if parsed.log {
         util::log_open(parsed.debug);
@@ -165,12 +174,12 @@ pub fn run() -> i32 {
             return message_loop();
         }
         Action::Version => {
-            let t = format!(
+            let text = format!(
                 "PANIC {}\n(c) S. BAILLEUL + AI Claude Opus 5\n",
-                env!("CARGO_PKG_VERSION")
+                panic_core::VERSION
             );
-            if !console_out(&t) {
-                util::message(null_mut(), util::APP_TITLE, &t, Icon::Info);
+            if !console_out(&text) {
+                util::message(null_mut(), util::app_title(), &text, Icon::Info);
             }
             return 0;
         }
@@ -233,15 +242,16 @@ pub fn run() -> i32 {
 
     match parsed.action {
         Action::ShowConfig => {
-            let mut t = cfg.show_config(&|k| locks.is_locked(k));
-            t.push_str(&format!(
+            let mut text = cfg.show_config(&|k| locks.is_locked(k));
+            text.push_str(&tf!(
                 "\nPC redémarré depuis : {}\n\nRéglages : HKCU\\{}\nStratégie : HKLM\\{}\n",
+                "\nPC restarted: {} ago\n\nSettings: HKCU\\{}\nPolicy: HKLM\\{}\n",
                 panic_core::uptime::format(util::uptime_secs()),
                 config::REG_USER_KEY,
                 config::REG_POLICY_KEY_HKLM
             ));
-            if !console_out(&t) {
-                util::message(null_mut(), "PANIC — configuration", &t, Icon::Info);
+            if !console_out(&text) {
+                util::message(null_mut(), "PANIC — configuration", &text, Icon::Info);
             }
             return if errors.is_empty() { 0 } else { EXIT_BAD_ARGS };
         }
@@ -255,7 +265,7 @@ pub fn run() -> i32 {
             return match actions::power(reboot) {
                 Ok(()) => 0,
                 Err(e) => {
-                    util::message(null_mut(), util::APP_TITLE, &e, Icon::Error);
+                    util::message(null_mut(), util::app_title(), &e, Icon::Error);
                     1
                 }
             };
@@ -270,7 +280,7 @@ pub fn run() -> i32 {
         return match actions::power(false) {
             Ok(()) => 0,
             Err(e) => {
-                util::message(null_mut(), util::APP_TITLE, &e, Icon::Error);
+                util::message(null_mut(), util::app_title(), &e, Icon::Error);
                 1
             }
         };
@@ -296,8 +306,8 @@ pub fn run() -> i32 {
     if !errors.is_empty() {
         util::message(
             null_mut(),
-            util::APP_TITLE,
-            &format!("Ligne de commande :\n\n{}", errors.join("\n")),
+            util::app_title(),
+            &tf!("Ligne de commande :\n\n{}", "Command line:\n\n{}", errors.join("\n")),
             Icon::Warning,
         );
     }

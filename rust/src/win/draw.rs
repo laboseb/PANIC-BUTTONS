@@ -4,6 +4,7 @@
 //! Tout est proportionnel au rayon de l'embase : le meme code sert de la
 //! taille normale de l'overlay au bouton agrandi a 250 % sur un ecran 4K.
 
+use panic_core::i18n::t;
 use std::f32::consts::PI;
 
 use panic_core::arm::{Phase, SHATTER_MS};
@@ -61,14 +62,14 @@ pub fn level_color(l: Level) -> u32 {
 
 pub fn dome_label(kind: ButtonKind, green: GreenAction) -> &'static str {
     match kind {
-        ButtonKind::Off => "ARRÊT",
-        ButtonKind::Reboot => "REDÉMARRER",
+        ButtonKind::Off => t("ARRÊT", "SHUTDOWN"),
+        ButtonKind::Reboot => t("REDÉMARRER", "RESTART"),
         ButtonKind::Sas => match green {
-            GreenAction::Menu | GreenAction::Sas => "SÉCURITÉ",
-            GreenAction::Lock => "VERROU",
-            GreenAction::TaskMgr => "TÂCHES",
-            GreenAction::Switch => "UTILISATEUR",
-            GreenAction::Logoff => "SESSION",
+            GreenAction::Menu | GreenAction::Sas => t("SÉCURITÉ", "SECURITY"),
+            GreenAction::Lock => t("VERROU", "LOCK"),
+            GreenAction::TaskMgr => t("TÂCHES", "TASKS"),
+            GreenAction::Switch => t("UTILISATEUR", "SWITCH"),
+            GreenAction::Logoff => t("SESSION", "SIGN OUT"),
             GreenAction::Services => "SERVICES",
         },
     }
@@ -76,9 +77,9 @@ pub fn dome_label(kind: ButtonKind, green: GreenAction) -> &'static str {
 
 pub fn column_title(kind: ButtonKind) -> &'static str {
     match kind {
-        ButtonKind::Off => "ARRÊT D'URGENCE",
-        ButtonKind::Reboot => "REDÉMARRAGE D'URGENCE",
-        ButtonKind::Sas => "SÉCURITÉ WINDOWS",
+        ButtonKind::Off => t("ARRÊT D'URGENCE", "EMERGENCY SHUTDOWN"),
+        ButtonKind::Reboot => t("REDÉMARRAGE D'URGENCE", "EMERGENCY RESTART"),
+        ButtonKind::Sas => t("SÉCURITÉ WINDOWS", "WINDOWS SECURITY"),
     }
 }
 
@@ -86,41 +87,41 @@ pub fn column_title(kind: ButtonKind) -> &'static str {
 pub fn caption(kind: ButtonKind, green: GreenAction) -> (&'static str, &'static str) {
     match kind {
         ButtonKind::Off => (
-            "ARRÊT — extinction forcée immédiate",
-            "Ferme tout de force, sans délai ni confirmation.",
+            t("ARRÊT — extinction forcée immédiate", "SHUTDOWN — instant forced stop"),
+            t("Ferme tout de force, sans délai ni confirmation.", "Closes everything by force, no delay, no confirmation."),
         ),
         ButtonKind::Reboot => (
-            "REDÉMARRER LE PC — cycle complet",
-            "Finalise les mises à jour Windows déjà installées.",
+            t("REDÉMARRER LE PC — cycle complet", "RESTART THE PC — full cycle"),
+            t("Finalise les mises à jour Windows déjà installées.", "Finishes the Windows updates already installed."),
         ),
         ButtonKind::Sas => match green {
             GreenAction::Menu => (
-                "SÉCURITÉ — équivalent Ctrl+Alt+Suppr",
-                "Verrouiller, gestionnaire des tâches, session…",
+                t("SÉCURITÉ — équivalent Ctrl+Alt+Suppr", "SECURITY — Ctrl+Alt+Del equivalent"),
+                t("Verrouiller, gestionnaire des tâches, session…", "Lock, Task Manager, session…"),
             ),
             GreenAction::Sas => (
-                "CTRL + ALT + SUPPR",
-                "Accès rapide à l'écran de sécurité Windows",
+                t("CTRL + ALT + SUPPR", "CTRL + ALT + DEL"),
+                t("Accès rapide à l'écran de sécurité Windows", "Quick access to the Windows security screen"),
             ),
             GreenAction::Lock => (
-                "VERROUILLER LA SESSION",
-                "Accès rapide à l'écran de sécurité Windows",
+                t("VERROUILLER LA SESSION", "LOCK THE SESSION"),
+                t("Accès rapide à l'écran de sécurité Windows", "Quick access to the Windows security screen"),
             ),
             GreenAction::TaskMgr => (
-                "GESTIONNAIRE DES TÂCHES",
-                "Accès rapide à l'écran de sécurité Windows",
+                t("GESTIONNAIRE DES TÂCHES", "TASK MANAGER"),
+                t("Accès rapide à l'écran de sécurité Windows", "Quick access to the Windows security screen"),
             ),
             GreenAction::Switch => (
-                "CHANGER D'UTILISATEUR",
-                "Accès rapide à l'écran de sécurité Windows",
+                t("CHANGER D'UTILISATEUR", "SWITCH USER"),
+                t("Accès rapide à l'écran de sécurité Windows", "Quick access to the Windows security screen"),
             ),
             GreenAction::Logoff => (
-                "FERMER LA SESSION",
-                "Accès rapide à l'écran de sécurité Windows",
+                t("FERMER LA SESSION", "SIGN OUT"),
+                t("Accès rapide à l'écran de sécurité Windows", "Quick access to the Windows security screen"),
             ),
             GreenAction::Services => (
-                "SERVICES WINDOWS",
-                "Ouvre la console des services (services.msc).",
+                t("SERVICES WINDOWS", "WINDOWS SERVICES"),
+                t("Ouvre la console des services (services.msc).", "Opens the services console (services.msc)."),
             ),
         },
     }
@@ -128,9 +129,9 @@ pub fn caption(kind: ButtonKind, green: GreenAction) -> (&'static str, &'static 
 
 pub fn firing_text(kind: ButtonKind) -> &'static str {
     match kind {
-        ButtonKind::Off => "ARRÊT EN COURS…",
-        ButtonKind::Reboot => "REDÉMARRAGE EN COURS…",
-        ButtonKind::Sas => "OUVERTURE…",
+        ButtonKind::Off => t("ARRÊT EN COURS…", "SHUTTING DOWN…"),
+        ButtonKind::Reboot => t("REDÉMARRAGE EN COURS…", "RESTARTING…"),
+        ButtonKind::Sas => t("OUVERTURE…", "OPENING…"),
     }
 }
 
@@ -425,7 +426,7 @@ fn cover(c: &Canvas, v: &ButtonView, tint: u32) {
             c.fill_path(&Brush::solid(argb(200, 20, 20, 24)), &band);
             fit_text(
                 c,
-                "SOULEVEZ LE CAPOT",
+                t("SOULEVEZ LE CAPOT", "LIFT THE COVER"),
                 cx,
                 by + bh / 2.0,
                 bw * 0.9,
@@ -520,7 +521,7 @@ fn glass(c: &Canvas, v: &ButtonView) {
             );
             fit_text(
                 c,
-                "BRISER LA GLACE",
+                t("BRISER LA GLACE", "BREAK THE GLASS"),
                 cx,
                 by + bh / 2.0,
                 bw * 0.9,
@@ -769,7 +770,7 @@ pub fn window(c: &Canvas, v: &WindowView) {
         false,
     );
     c.text(
-        "Extinction ou redémarrage immédiat et forcé",
+        t("Extinction ou redémarrage immédiat et forcé", "Immediate, forced shutdown or restart"),
         &sub,
         argb(255, 170, 178, 190),
         18.0 * s,
@@ -971,5 +972,66 @@ pub fn update_badge(c: &Canvas, x: f32, y: f32, br: f32) {
             (x - br * 0.38, y + br * 0.08),
             (x + br * 0.38, y + br * 0.08),
         ],
+    );
+}
+
+// ---------------------------------------------------------------------------
+//  Petits drapeaux du choix de la langue
+// ---------------------------------------------------------------------------
+
+/// Drapeau francais : bleu, blanc, rouge.
+pub fn flag_fr(c: &Canvas, x: f32, y: f32, w: f32, h: f32) {
+    let b = w / 3.0;
+    c.fill_rect(&Brush::solid(argb(255, 0, 85, 164)), x, y, b, h);
+    c.fill_rect(&Brush::solid(argb(255, 255, 255, 255)), x + b, y, b, h);
+    c.fill_rect(&Brush::solid(argb(255, 239, 65, 53)), x + 2.0 * b, y, w - 2.0 * b, h);
+}
+
+/// Drapeau du Royaume-Uni (Union Jack simplifie).
+pub fn flag_uk(c: &Canvas, x: f32, y: f32, w: f32, h: f32) {
+    let red = argb(255, 200, 16, 46);
+    let white = argb(255, 255, 255, 255);
+    c.clip_rect(x, y, w, h);
+    c.fill_rect(&Brush::solid(argb(255, 1, 33, 105)), x, y, w, h);
+    let t = h / 5.0;
+    let diag = |pen: &Pen| {
+        c.line(pen, x, y, x + w, y + h);
+        c.line(pen, x + w, y, x, y + h);
+    };
+    diag(&Pen::new(white, t));
+    diag(&Pen::new(red, t * 0.4));
+    c.fill_rect(&Brush::solid(white), x + w / 2.0 - t * 0.85, y, t * 1.7, h);
+    c.fill_rect(&Brush::solid(white), x, y + h / 2.0 - t * 0.85, w, t * 1.7);
+    c.fill_rect(&Brush::solid(red), x + w / 2.0 - t * 0.5, y, t, h);
+    c.fill_rect(&Brush::solid(red), x, y + h / 2.0 - t * 0.5, w, t);
+    c.reset_clip();
+}
+
+/// Drapeau des Etats-Unis (simplifie : 13 bandes, canton etoile).
+pub fn flag_us(c: &Canvas, x: f32, y: f32, w: f32, h: f32) {
+    let red = Brush::solid(argb(255, 178, 34, 52));
+    let white = Brush::solid(argb(255, 255, 255, 255));
+    let sh = h / 13.0;
+    for i in 0..13 {
+        let b = if i % 2 == 0 { &red } else { &white };
+        c.fill_rect(b, x, y + i as f32 * sh, w, sh + 0.5);
+    }
+    let (cw, ch) = (w * 0.42, sh * 7.0);
+    c.fill_rect(&Brush::solid(argb(255, 60, 59, 110)), x, y, cw, ch);
+    let r = (ch / 14.0).max(0.6);
+    for row in 0..4 {
+        for col in 0..5 {
+            let cx = x + cw * (col as f32 + 0.5 + if row % 2 == 1 { 0.25 } else { 0.0 }) / 5.25;
+            let cy = y + ch * (row as f32 + 0.5) / 4.0;
+            c.fill_circle(&white, cx, cy, r);
+        }
+    }
+}
+
+/// Liseré fin autour d'un drapeau.
+pub fn flag_frame(c: &Canvas, x: f32, y: f32, w: f32, h: f32, s: f32) {
+    c.draw_path(
+        &Pen::new(argb(110, 0, 0, 0), s.max(1.0)),
+        Path::new().round_rect(x, y, w, h, 0.5),
     );
 }

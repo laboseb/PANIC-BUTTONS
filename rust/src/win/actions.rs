@@ -1,5 +1,6 @@
 //! Les actions elles-memes : arret, redemarrage, et les entrees du bouton vert.
 
+use panic_core::i18n::t;
 use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, HANDLE, LUID};
@@ -144,9 +145,12 @@ pub fn power(reboot: bool) -> Result<(), String> {
     if spawn(&cmd) {
         return Ok(());
     }
-    Err("L'opération n'a pas pu être déclenchée.\n\n\
+    Err(t("L'opération n'a pas pu être déclenchée.\n\n\
          Le privilège d'arrêt du système a probablement été refusé par une \
-         stratégie de groupe ou par l'administrateur de ce poste."
+         stratégie de groupe ou par l'administrateur de ce poste.",
+         "The operation could not be started.\n\n\
+         The system shutdown privilege was probably denied by a \
+         group policy or by this PC's administrator.")
         .into())
 }
 

@@ -16,6 +16,7 @@
 //! mode de distribution (Windows Update, WSUS, orchestrateur), les cles
 //! `RebootRequired` et `RebootPending` ne sont pas toujours posees.
 
+use panic_core::i18n::t;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -285,7 +286,7 @@ fn examine(u: &IUpdate, done: &Installed, settled: &mut usize) -> Option<Item> {
             title: u
                 .Title()
                 .map(|t| t.to_string())
-                .unwrap_or_else(|_| "Mise à jour".into()),
+                .unwrap_or_else(|_| t("Mise à jour", "Update").into()),
             downloaded: u.IsDownloaded().is_ok_and(|b| b.as_bool()),
             driver,
             optional,
@@ -306,14 +307,16 @@ fn simulate(r: &mut WuaReport) {
     let mo = 1024 * 1024;
     if v == "installer" {
         r.available.push(Item {
-            title: "Mise à jour de sécurité pour Microsoft .NET 8.0 (KB5133966) — simulation"
+            title: t("Mise à jour de sécurité pour Microsoft .NET 8.0 (KB5133966) — simulation",
+                "Security Update for Microsoft .NET 8.0 (KB5133966) — simulation")
                 .into(),
             security: true,
             size: 68 * mo,
             ..Item::default()
         });
         r.available.push(Item {
-            title: "Mise à jour cumulative pour Windows 11, version 24H2 (KB5066835) — simulation"
+            title: t("Mise à jour cumulative pour Windows 11, version 24H2 (KB5066835) — simulation",
+                "Cumulative Update for Windows 11, version 24H2 (KB5066835) — simulation")
                 .into(),
             downloaded: true,
             security: true,

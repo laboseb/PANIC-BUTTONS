@@ -11,6 +11,8 @@
 //! la reponse. Entree valide le bouton qui a le focus, Tab passe au suivant,
 //! Echap reporte d'une heure.
 
+use panic_core::i18n::t;
+use panic_core::tf;
 use std::cell::{Cell, RefCell};
 use std::ptr::{null, null_mut};
 
@@ -275,7 +277,7 @@ pub fn show(owner: HWND, view: View) -> Option<(Choice, Kind)> {
     DONE.with(|c| c.set(false));
 
     let cls = wide(CLASS);
-    let title = wide("PANIC — Mises à jour Windows");
+    let title = wide(t("PANIC — Mises à jour Windows", "PANIC — Windows Update"));
     let hwnd = unsafe {
         CreateWindowExW(
             EX_STYLE,
@@ -517,9 +519,9 @@ fn render(c: &Canvas, st: &State, w: f32, s: f32) -> (f32, [(f32, f32, f32, f32)
     draw::button(c, &logo);
     let tx = pad + 2.0 * r + 22.0 * s;
     let (step, h1, step_color) = match v.kind {
-        Kind::Restart => ("ÉTAPE 2 SUR 2", "Redémarrez le PC pour terminer", STEP),
-        Kind::Install => ("ÉTAPE 1 SUR 2", "Des mises à jour sont à installer", STEP),
-        Kind::Maintenance => ("ENTRETIEN DU PC", "Un redémarrage est conseillé", SKY),
+        Kind::Restart => (t("ÉTAPE 2 SUR 2", "STEP 2 OF 2"), t("Redémarrez le PC pour terminer", "Restart the PC to finish"), STEP),
+        Kind::Install => (t("ÉTAPE 1 SUR 2", "STEP 1 OF 2"), t("Des mises à jour sont à installer", "Updates are waiting to be installed"), STEP),
+        Kind::Maintenance => (t("ENTRETIEN DU PC", "PC MAINTENANCE"), t("Un redémarrage est conseillé", "A restart is recommended"), SKY),
     };
     c.text(
         step,
@@ -549,18 +551,21 @@ fn render(c: &Canvas, st: &State, w: f32, s: f32) -> (f32, [(f32, f32, f32, f32)
         return render_maintenance(c, st, &f, w, s, y);
     }
     let intro = if v.kind == Kind::Restart {
-        let mut t = String::from(
+        let mut out = String::from(t(
             "Les mises à jour sont installées. Elles ne seront terminées qu'après un vrai redémarrage du PC.",
-        );
+            "The updates are installed. They will only be finished after a real restart of the PC.",
+        ));
         if v.overdue {
-            t.push_str(&format!(
+            out.push_str(&tf!(
                 " Votre PC tourne aussi depuis {} sans redémarrage : ce sera l'occasion de le relancer.",
+                " Your PC has also been running for {} without a restart: a good time to restart it.",
                 v.uptime
             ));
         }
-        t
+        out
     } else {
-        "Windows a préparé ces mises à jour pour votre PC. Un redémarrage seul ne les installe pas."
+        t("Windows a préparé ces mises à jour pour votre PC. Un redémarrage seul ne les installe pas.",
+          "Windows has prepared these updates for your PC. A restart alone does not install them.")
             .to_string()
     };
     y += c.paragraph(&intro, &f.intro, TEXT, pad, y, inner, false) + 12.0 * s;
@@ -575,7 +580,7 @@ fn render(c: &Canvas, st: &State, w: f32, s: f32) -> (f32, [(f32, f32, f32, f32)
             y += section(
                 c,
                 &f,
-                "INSTALLÉES — EN ATTENTE DU REDÉMARRAGE",
+                t("INSTALLÉES — EN ATTENTE DU REDÉMARRAGE", "INSTALLED — WAITING FOR THE RESTART"),
                 v.installed.len(),
                 BLUE,
                 pad,
@@ -596,24 +601,25 @@ fn render(c: &Canvas, st: &State, w: f32, s: f32) -> (f32, [(f32, f32, f32, f32)
                 );
                 let th = c.paragraph(title, &f.os, INK, text_x, top, text_w, false);
                 let ty = top + th + 4.0 * s;
-                tag(c, &f.tag, "INSTALLÉE", GREEN, text_x, ty, s);
+                tag(c, &f.tag, t("INSTALLÉE", "INSTALLED"), GREEN, text_x, ty, s);
                 let bottom = (ty + 17.0 * s).max(top + 30.0 * s) + 8.0 * s;
                 c.line(&Pen::new(LINE, s), pad, bottom, w - pad, bottom);
                 y = bottom + 1.0;
             }
             y = more(c, &f, v.installed.len(), st.max_sys, text_x, y, s);
         } else {
-            let t = format!(
+            let msg = tf!(
                 "Windows signale que des mises à jour attendent le redémarrage ({}).",
+                "Windows reports updates waiting for the restart ({}).",
                 v.why
             );
-            y += c.paragraph(&t, &f.body, TEXT, pad, y, inner, false) + 6.0 * s;
+            y += c.paragraph(&msg, &f.body, TEXT, pad, y, inner, false) + 6.0 * s;
         }
     } else if !v.system.is_empty() {
         y += section(
             c,
             &f,
-            "MISES À JOUR DU SYSTÈME WINDOWS",
+            t("MISES À JOUR DU SYSTÈME WINDOWS", "WINDOWS SYSTEM UPDATES"),
             v.system.len(),
             BLUE,
             pad,
@@ -636,14 +642,14 @@ fn render(c: &Canvas, st: &State, w: f32, s: f32) -> (f32, [(f32, f32, f32, f32)
             let ty = top + th + 4.0 * s;
             let mut x = text_x;
             if it.cumulative() {
-                x += tag(c, &f.tag, "CUMULATIVE", BLUE, x, ty, s);
+                x += tag(c, &f.tag, t("CUMULATIVE", "CUMULATIVE"), BLUE, x, ty, s);
             } else if it.security {
-                x += tag(c, &f.tag, "SÉCURITÉ", RED, x, ty, s);
+                x += tag(c, &f.tag, t("SÉCURITÉ", "SECURITY"), RED, x, ty, s);
             }
             x += if it.downloaded {
-                tag(c, &f.tag, "TÉLÉCHARGÉE", GREEN, x, ty, s)
+                tag(c, &f.tag, t("TÉLÉCHARGÉE", "DOWNLOADED"), GREEN, x, ty, s)
             } else {
-                tag(c, &f.tag, "À TÉLÉCHARGER", TAG_GREY, x, ty, s)
+                tag(c, &f.tag, t("À TÉLÉCHARGER", "TO DOWNLOAD"), TAG_GREY, x, ty, s)
             };
             c.text(
                 &size_label(it.size),
@@ -671,9 +677,9 @@ fn render(c: &Canvas, st: &State, w: f32, s: f32) -> (f32, [(f32, f32, f32, f32)
         y += 14.0 * s;
         let optional_only = v.drivers.iter().all(|d| d.optional);
         let label = if optional_only {
-            "PILOTES — MISES À JOUR FACULTATIVES"
+            t("PILOTES — MISES À JOUR FACULTATIVES", "DRIVERS — OPTIONAL UPDATES")
         } else {
-            "PILOTES DE PÉRIPHÉRIQUES"
+            t("PILOTES DE PÉRIPHÉRIQUES", "DEVICE DRIVERS")
         };
         y += section(c, &f, label, v.drivers.len(), GREY, pad, y, s);
         let dx = pad + 40.0 * s;
@@ -692,9 +698,9 @@ fn render(c: &Canvas, st: &State, w: f32, s: f32) -> (f32, [(f32, f32, f32, f32)
             );
             let th = c.paragraph(&it.title, &f.drv, TEXT, dx, top, dw, false);
             let mut meta = if it.optional {
-                "Facultatif · à installer seulement si besoin".to_string()
+                t("Facultatif · à installer seulement si besoin", "Optional · install only if needed").to_string()
             } else {
-                "Installé par Windows avec les autres mises à jour".to_string()
+                t("Installé par Windows avec les autres mises à jour", "Installed by Windows with the other updates").to_string()
             };
             let size = size_label(it.size);
             if !size.is_empty() {
@@ -710,8 +716,10 @@ fn render(c: &Canvas, st: &State, w: f32, s: f32) -> (f32, [(f32, f32, f32, f32)
         y = more(c, &f, v.drivers.len(), st.max_drv, dx, y, s);
         if v.drivers.iter().any(|d| d.optional) {
             y += 8.0 * s;
-            let note = "Les pilotes facultatifs se trouvent dans Windows Update > Options avancées > \
-                        Mises à jour facultatives. À eux seuls, ils ne déclenchent ni pastille ni rappel.";
+            let note = t("Les pilotes facultatifs se trouvent dans Windows Update > Options avancées > \
+                        Mises à jour facultatives. À eux seuls, ils ne déclenchent ni pastille ni rappel.",
+                        "Optional drivers are in Windows Update > Advanced options > Optional updates. \
+                        On their own, they trigger neither badge nor reminder.");
             let nx = pad + 13.0 * s;
             let nh = c.measure_block(note, &f.meta, inner - 20.0 * s);
             c.fill_rect(
@@ -738,7 +746,7 @@ fn render(c: &Canvas, st: &State, w: f32, s: f32) -> (f32, [(f32, f32, f32, f32)
     // --- mode d'emploi -------------------------------------------------
     y += 14.0 * s;
     c.text(
-        "Comment faire",
+        t("Comment faire", "How to do it"),
         &f.body_bold,
         INK,
         pad,
@@ -749,12 +757,17 @@ fn render(c: &Canvas, st: &State, w: f32, s: f32) -> (f32, [(f32, f32, f32, f32)
     );
     y += 21.0 * s;
     let how = if v.kind == Kind::Restart {
-        "Enregistrez votre travail, puis cliquez sur « Redémarrer maintenant ». Éteindre puis \
-         rallumer ne suffit pas, à cause du démarrage rapide de Windows."
+        t("Enregistrez votre travail, puis cliquez sur « Redémarrer maintenant ». Éteindre puis \
+         rallumer ne suffit pas, à cause du démarrage rapide de Windows.",
+         "Save your work, then click \"Restart now\". Shutting down and switching on again \
+         is not enough, because of Windows fast startup.")
     } else {
-        "Cliquez sur « Ouvrir Windows Update », puis sur « Télécharger et installer » (ou « Installer \
+        t("Cliquez sur « Ouvrir Windows Update », puis sur « Télécharger et installer » (ou « Installer \
          tout »). Vous pouvez continuer à travailler. Quand ce sera fini, PANIC vous proposera de \
-         redémarrer : ce sera l'étape 2."
+         redémarrer : ce sera l'étape 2.",
+         "Click \"Open Windows Update\", then \"Download & install\" (or \"Install \
+         all\"). You can keep working. When it is done, PANIC will offer to \
+         restart: that is step 2.")
     };
     y += c.paragraph(how, &f.body, TEXT, pad, y, inner, false) + 14.0 * s;
 
@@ -795,7 +808,7 @@ fn render_maintenance(
         6.0 * s,
     );
     c.text(
-        "Votre PC fonctionne sans redémarrage depuis",
+        t("Votre PC fonctionne sans redémarrage depuis", "Your PC has been running without a restart for"),
         &f.intro,
         TEXT,
         pad + 16.0 * s,
@@ -818,9 +831,11 @@ fn render_maintenance(
     );
     y += bh + 14.0 * s;
 
-    let intro = format!(
+    let intro = tf!(
         "Seuil conseillé : {} (Microsoft recommande de redémarrer au moins une fois par semaine). \
          Un redémarrage :",
+        "Recommended threshold: {} (Microsoft recommends restarting at least once a week). \
+         A restart:",
         v.threshold
     );
     y += c.paragraph(&intro, &f.intro, TEXT, pad, y, inner, false) + 6.0 * s;
@@ -833,17 +848,17 @@ fn render_maintenance(
     let reason_it = Font::new(15.5 * s, FONT_BOLD_ITALIC);
     let rows: [(&str, &str, &str); 3] = [
         (
-            "libère la mémoire et ",
-            "« relance Windows à neuf »",
-            "C'est une image : vos documents, fichiers et réglages sont conservés.",
+            t("libère la mémoire et ", "frees the memory and "),
+            t("« relance Windows à neuf »", "\"starts Windows afresh\""),
+            t("C'est une image : vos documents, fichiers et réglages sont conservés.", "A figure of speech: your documents, files and settings are kept."),
         ),
         (
-            "redémarre les applications, services et pilotes qui se dégradent avec le temps",
+            t("redémarre les applications, services et pilotes qui se dégradent avec le temps", "restarts the applications, services and drivers that degrade over time"),
             "",
             "",
         ),
         (
-            "termine les installations qui attendent un redémarrage",
+            t("termine les installations qui attendent un redémarrage", "finishes installations waiting for a restart"),
             "",
             "",
         ),
@@ -921,9 +936,11 @@ fn render_maintenance(
 
     // Demarrage rapide.
     y += 10.0 * s;
-    let note = "Éteindre puis rallumer ne suffit pas : avec le démarrage rapide de Windows, le \
+    let note = t("Éteindre puis rallumer ne suffit pas : avec le démarrage rapide de Windows, le \
                 système n'est pas vraiment redémarré. Utilisez « Redémarrer maintenant » ou le \
-                bouton bleu.";
+                bouton bleu.", "Shutting down and switching on again is not enough: with Windows fast startup, the \
+                system is not really restarted. Use \"Restart now\" or the \
+                blue button.");
     let nh = c.measure_block(note, &f.meta, inner - 20.0 * s);
     c.fill_rect(
         &Brush::solid(argb(255, 245, 247, 250)),
@@ -946,7 +963,7 @@ fn render_maintenance(
 
     y += 14.0 * s;
     c.text(
-        "Comment faire",
+        t("Comment faire", "How to do it"),
         &f.body_bold,
         INK,
         pad,
@@ -956,8 +973,9 @@ fn render_maintenance(
         false,
     );
     y += 21.0 * s;
-    let how = "Enregistrez votre travail, puis cliquez sur « Redémarrer maintenant ». Le \
-               redémarrage prend une à deux minutes.";
+    let how = t("Enregistrez votre travail, puis cliquez sur « Redémarrer maintenant ». Le \
+               redémarrage prend une à deux minutes.", "Save your work, then click \"Restart now\". \
+               The restart takes one to two minutes.");
     y += c.paragraph(how, &f.body, TEXT, pad, y, inner, false) + 14.0 * s;
 
     buttons_and_footer(c, st, f, w, s, y)
@@ -981,13 +999,13 @@ fn buttons_and_footer(
     rects[0] = (pad, y, inner, bh);
     let (t1, t2) = if v.kind != Kind::Install {
         (
-            "Redémarrer maintenant",
-            "Les applications ouvertes seront fermées : enregistrez d'abord votre travail.",
+            t("Redémarrer maintenant", "Restart now"),
+            t("Les applications ouvertes seront fermées : enregistrez d'abord votre travail.", "Open applications will be closed: save your work first."),
         )
     } else {
         (
-            "Ouvrir Windows Update",
-            "Pour télécharger et installer les mises à jour.",
+            t("Ouvrir Windows Update", "Open Windows Update"),
+            t("Pour télécharger et installer les mises à jour.", "To download and install the updates."),
         )
     };
     let hot = st.hover == Some(0);
@@ -1034,8 +1052,8 @@ fn buttons_and_footer(
     let sw = (inner - gap) / 2.0;
     let sh = 42.0 * s;
     for (i, label) in [
-        (1usize, "Me le rappeler dans 1 heure"),
-        (2, "Me le rappeler dans 4 heures"),
+        (1usize, t("Me le rappeler dans 1 heure", "Remind me in 1 hour")),
+        (2, t("Me le rappeler dans 4 heures", "Remind me in 4 hours")),
     ] {
         let x = pad + (i - 1) as f32 * (sw + gap);
         rects[i] = (x, y, sw, sh);
@@ -1092,11 +1110,12 @@ fn more(c: &Canvas, f: &Fonts, total: usize, shown: usize, x: f32, y: f32, s: f3
     if total <= shown {
         return y;
     }
-    let t = format!(
+    let msg = tf!(
         "… et {} autre(s), visibles dans Windows Update",
+        "… and {} more, shown in Windows Update",
         total - shown
     );
-    c.text(&t, &f.meta, SOFT, x, y + 4.0 * s, 2000.0, 18.0 * s, false);
+    c.text(&msg, &f.meta, SOFT, x, y + 4.0 * s, 2000.0, 18.0 * s, false);
     y + 24.0 * s
 }
 
@@ -1246,8 +1265,8 @@ pub fn export_samples(dir: &std::path::Path, s: f32) -> usize {
     let base = |kind: Kind, badge: draw::Badge| View {
         kind,
         badge,
-        uptime: "9 jours 4 h".into(),
-        threshold: "5 jours".into(),
+        uptime: panic_core::uptime::format_short((9 * 24 + 4) * 3600),
+        threshold: panic_core::uptime::threshold_label(120),
         overdue: false,
         system: Vec::new(),
         drivers: Vec::new(),
@@ -1258,7 +1277,7 @@ pub fn export_samples(dir: &std::path::Path, s: f32) -> usize {
     let mut install = base(Kind::Install, draw::Badge::Update);
     install.system = vec![
         item(
-            "Mise à jour cumulative pour Windows 11, version 24H2 (KB5066835)",
+            t("Mise à jour cumulative pour Windows 11, version 24H2 (KB5066835)", "Cumulative Update for Windows 11, version 24H2 (KB5066835)"),
             true,
             false,
             false,
@@ -1266,7 +1285,7 @@ pub fn export_samples(dir: &std::path::Path, s: f32) -> usize {
             412,
         ),
         item(
-            "Mise à jour de sécurité pour Microsoft .NET 8.0 (KB5133966)",
+            t("Mise à jour de sécurité pour Microsoft .NET 8.0 (KB5133966)", "Security Update for Microsoft .NET 8.0 (KB5133966)"),
             false,
             false,
             false,
@@ -1293,19 +1312,23 @@ pub fn export_samples(dir: &std::path::Path, s: f32) -> usize {
         ),
     ];
     install.footer =
-        "PC redémarré depuis : 3 jours 4 h 12 · Vérifié à l'instant auprès de Windows Update"
-            .into();
+        tf!("PC redémarré depuis : {} · Vérifié à l'instant auprès de Windows Update",
+            "PC restarted: {} ago · Checked with Windows Update just now",
+            panic_core::uptime::format((3 * 24 + 4) * 3600 + 12 * 60));
     let mut restart = base(Kind::Restart, draw::Badge::Update);
     restart.installed = vec![
-        "Mise à jour cumulative pour Windows 11, version 24H2 (KB5066835)".into(),
-        "Mise à jour de sécurité pour Microsoft .NET 8.0 (KB5133966)".into(),
+        t("Mise à jour cumulative pour Windows 11, version 24H2 (KB5066835)", "Cumulative Update for Windows 11, version 24H2 (KB5066835)").into(),
+        t("Mise à jour de sécurité pour Microsoft .NET 8.0 (KB5133966)", "Security Update for Microsoft .NET 8.0 (KB5133966)").into(),
     ];
     restart.footer =
-        "PC redémarré depuis : 3 jours 5 h 02 · Vérifié à l'instant auprès de Windows Update"
-            .into();
+        tf!("PC redémarré depuis : {} · Vérifié à l'instant auprès de Windows Update",
+            "PC restarted: {} ago · Checked with Windows Update just now",
+            panic_core::uptime::format((3 * 24 + 5) * 3600 + 2 * 60));
     let mut maint = base(Kind::Maintenance, draw::Badge::Maintenance);
     maint.footer =
-        "Réglage : Paramètres > Redémarrage d'entretien (5 jours) · GPO : RestartAfterHours".into();
+        tf!("Réglage : Paramètres > Redémarrage d'entretien ({}) · GPO : RestartAfterHours",
+            "Setting: Settings > Maintenance restart ({}) · GPO: RestartAfterHours",
+            panic_core::uptime::threshold_label(120));
 
     let _ = std::fs::create_dir_all(dir);
     let cw = (700.0 * s) as i32;

@@ -8,6 +8,8 @@
 //! Molette, barre de defilement, fleches, Page precedente/suivante,
 //! Debut/Fin ; Echap ferme.
 
+use panic_core::i18n::t as tr;
+use panic_core::tf;
 use std::cell::RefCell;
 use std::ptr::{null, null_mut};
 
@@ -96,7 +98,7 @@ impl Fig {
 }
 
 enum Block {
-    Title(&'static str, &'static str),
+    Title(&'static str, String),
     H(&'static str),
     P(String),
     List(&'static [&'static str]),
@@ -110,13 +112,22 @@ fn p(s: &str) -> Block {
 }
 
 fn document() -> Vec<Block> {
+    if panic_core::i18n::en() {
+        document_en()
+    } else {
+        document_fr()
+    }
+}
+
+fn document_fr() -> Vec<Block> {
     use Block::*;
     vec![
-        Title("PANIC", concat!("Arrêt et redémarrage d'urgence · Windows 10 et 11 · sans droit administrateur · version ", env!("CARGO_PKG_VERSION"))),
+        Title("PANIC", format!("Arrêt et redémarrage d'urgence · Windows 10 et 11 · sans droit administrateur · version {}", panic_core::VERSION)),
         Fig(self::Fig::Hero),
         //
         H("Ce que fait PANIC"),
-        p("PANIC met à portée de main trois boutons coup-de-poing pour éteindre, redémarrer ou sécuriser le poste instantanément — sans passer par le menu Démarrer, et sans attendre qu'une application bloquée veuille bien se fermer. Il surveille aussi depuis quand le PC n'a pas vraiment redémarré, et guide l'installation des mises à jour Windows jusqu'au redémarrage. Au-delà de 5 jours sans redémarrage, il conseille un redémarrage d'entretien."),
+        p("PANIC place à l'écran trois gros boutons coup-de-poing, simples et sûrs, pour éteindre, redémarrer ou sécuriser le poste instantanément — sans passer par le menu Démarrer, et sans attendre qu'une application bloquée veuille bien se fermer. Capot et glace de sécurité contre les clics accidentels, décompte annulable, liseré discret replié en haut de l'écran. PANIC surveille aussi depuis quand le PC n'a pas vraiment redémarré, guide l'installation des mises à jour Windows jusqu'au redémarrage qui les finalise et, au-delà de 5 jours sans redémarrage, conseille un redémarrage d'entretien."),
+        p("Pourquoi c'est important : beaucoup d'utilisateurs ne surveillent pas leurs mises à jour et ne les appliquent pas. Des correctifs de sécurité restent alors en attente pendant des semaines, et c'est tout le système — personnel ou professionnel — qui reste exposé à des failles pourtant déjà corrigées. PANIC rend ces mises à jour visibles et accompagne l'utilisateur, pas à pas, jusqu'au redémarrage."),
         Fig(self::Fig::Trio),
         List(&[
             "ARRÊT (rouge, socle jaune) — extinction forcée immédiate : toutes les applications sont fermées d'office.",
@@ -224,6 +235,7 @@ fn document() -> Vec<Block> {
             "PROTECTION ET BOUTON VERT — aucune protection, capot ou glace ; protéger aussi le bouton vert ; action du bouton vert (menu, Ctrl+Alt+Suppr, verrouiller, tâches, changer d'utilisateur, fermer la session, services Windows).",
             "VOIX ET DÉMARRAGE — annonce vocale, voix Femme ou Homme avec bouton « Écouter » ; protéger « Quitter » ; lancer PANIC au démarrage de Windows.",
             "MISES À JOUR ET ENTRETIEN — mises à jour Windows (rien, pastille, ou guide pas à pas) ; redémarrage d'entretien conseillé après un temps réglable, en heures ou en jours (5 jours par défaut) ; présentation de la fenêtre de vérification : vue simplifiée ou vue expert.",
+            "LANGUE / LANGUAGE — sous les rubriques, deux drapeaux : Français ou English. Un clic suffit, la fenêtre change aussitôt de langue ; OK l'applique à tout PANIC (boutons, menus, fenêtres, aide). Tant qu'aucun drapeau n'a été choisi, PANIC suit la langue de Windows : français si Windows est en français, anglais sinon.",
         ]),
         p("Un réglage imposé par une stratégie de groupe est grisé, et un bandeau jaune le signale."),
         //
@@ -231,11 +243,11 @@ fn document() -> Vec<Block> {
         p("Installation : le programme d'installation propose « pour tous les utilisateurs » (C:\\Program Files\\PANIC, élévation requise) ou « pour moi uniquement » (sans élévation). En silencieux, pour une GPO de déploiement logiciel, SCCM ou Intune :"),
         Code("PANIC-setup.exe /ALLUSERS    /VERYSILENT /NORESTART\nPANIC-setup.exe /CURRENTUSER /VERYSILENT /NORESTART\nPANIC-setup.exe /ALLUSERS    /VERYSILENT /TASKS=\"autostart\""),
         p("Réglages imposés par stratégie : déposez des valeurs REG_DWORD sous l'une de ces clés, par exemple avec les préférences de stratégie de groupe (Registre). La clé machine l'emporte sur la clé utilisateur ; un réglage présent est appliqué à chaque démarrage et grisé dans les Paramètres."),
-        Code("HKLM\\SOFTWARE\\Policies\\PanicButton     (machine, prioritaire)\nHKCU\\SOFTWARE\\Policies\\PanicButton     (utilisateur)\n\nUiMode        0 fenêtre, 1 overlay, 2 direct\nBtnSize5      0 = 100 %, 1 = 125 %, 2 = 160 %, 3 = 200 %, 4 = 250 %,\n              5 = 25 %, 6 = 50 %, 7 = 75 %\nShowOff       1 = bouton rouge ARRÊT affiché\nShowReboot    1 = bouton bleu REDÉMARRER affiché\nShowSas       1 = bouton vert SÉCURITÉ affiché\nGreenAction   0 menu, 1 Ctrl+Alt+Suppr, 2 verrouiller, 3 tâches,\n              4 changer d'utilisateur, 5 fermer la session, 6 services\nSafetyCover   0 = aucune protection, 1 = protection posée\nGuardType     0 aucune, 1 capot, 2 glace\nGuardGreen    1 = protéger aussi le bouton vert\nProtectQuit   1 = « Quitter » grisé\nLockPos       1 = position verrouillée\nDockTop       1 = repli en liseré en haut de l'écran\nDockDelay     délai de survol du liseré, en ms (0 à 10000)\nTopMost       1 = fenêtre au premier plan\nVoice         1 = annonce vocale\nVoiceSex      0 femme, 1 homme\nAutoStart     1 = lancement à l'ouverture de session\nUpdatePrompt  0 rien, 1 pastille, 2 pastille et proposition\nRestartAfterHours  redémarrage d'entretien conseillé après N heures\n              (120 = 5 jours, par défaut ; 0 = désactivé ; 4 à 1440)\nStripColor    couleur du liseré, 0xRRGGBB (défaut 0xE02820, rouge)\nStripColor2   seconde couleur de l'animation (défaut 0xFFA020)\nStripAnim     0 fixe, 1 de gauche à droite, 2 de droite à gauche\nDiagView      fenêtre de vérification : 0 vue simplifiée, 1 vue expert"),
+        Code("HKLM\\SOFTWARE\\Policies\\PanicButton     (machine, prioritaire)\nHKCU\\SOFTWARE\\Policies\\PanicButton     (utilisateur)\n\nUiMode        0 fenêtre, 1 overlay, 2 direct\nBtnSize5      0 = 100 %, 1 = 125 %, 2 = 160 %, 3 = 200 %, 4 = 250 %,\n              5 = 25 %, 6 = 50 %, 7 = 75 %\nShowOff       1 = bouton rouge ARRÊT affiché\nShowReboot    1 = bouton bleu REDÉMARRER affiché\nShowSas       1 = bouton vert SÉCURITÉ affiché\nGreenAction   0 menu, 1 Ctrl+Alt+Suppr, 2 verrouiller, 3 tâches,\n              4 changer d'utilisateur, 5 fermer la session, 6 services\nSafetyCover   0 = aucune protection, 1 = protection posée\nGuardType     0 aucune, 1 capot, 2 glace\nGuardGreen    1 = protéger aussi le bouton vert\nProtectQuit   1 = « Quitter » grisé\nLockPos       1 = position verrouillée\nDockTop       1 = repli en liseré en haut de l'écran\nDockDelay     délai de survol du liseré, en ms (0 à 10000)\nTopMost       1 = fenêtre au premier plan\nVoice         1 = annonce vocale\nVoiceSex      0 femme, 1 homme\nAutoStart     1 = lancement à l'ouverture de session\nUpdatePrompt  0 rien, 1 pastille, 2 pastille et proposition\nRestartAfterHours  redémarrage d'entretien conseillé après N heures\n              (120 = 5 jours, par défaut ; 0 = désactivé ; 4 à 1440)\nStripColor    couleur du liseré, 0xRRGGBB (défaut 0xE02820, rouge)\nStripColor2   seconde couleur de l'animation (défaut 0xFFA020)\nStripAnim     0 fixe, 1 de gauche à droite, 2 de droite à gauche\nDiagView      fenêtre de vérification : 0 vue simplifiée, 1 vue expert\nLanguage      langue : 0 celle de Windows, 1 français, 2 anglais"),
         p("Ligne de commande : les mêmes réglages, pour un script d'ouverture de session. La commande écrit les réglages de l'utilisateur et rend la main sans interface ; code de retour 0, ou 2 si une clé ou une valeur est inconnue. Si PANIC est déjà ouvert, il relit aussitôt ses réglages."),
         Code("PANIC.exe --config mode=overlay dock=1 dockdelay=600 size=50% ^\n                   voice=homme protect=1 lock=1 autostart=1"),
-        Code("mode        window | overlay | direct\nsize        25% | 50% | 75% | 100% | 125% | 160% | 200% | 250%\nshutdown    0 | 1     bouton rouge ARRÊT\nreboot      0 | 1     bouton bleu REDÉMARRER\nsecurity    0 | 1     bouton vert SÉCURITÉ\ngreen       menu | sas | lock | taskmgr | switch | logoff | services\nguard       none | cover | glass\nguardgreen  0 | 1     protéger aussi le bouton vert\nprotect     0 | 1     « Quitter » grisé\nlock        0 | 1     position verrouillée\ndock        0 | 1     repli en liseré\ndockdelay   0 à 10000 délai de survol du liseré, en ms\ntopmost     0 | 1     fenêtre au premier plan\nsound       0 | 1     annonce vocale\nvoice       femme | homme\nautostart   0 | 1     lancement à l'ouverture de session\nupdates     off | badge | prompt   mises à jour en attente\nrestartafter 5j | 36h | 0   redémarrage d'entretien (0 = jamais)\nstripcolor  #RRGGBB | rouge | bleu | vert…   couleur du liseré\nstripcolor2 #RRGGBB | …   seconde couleur de l'animation\nstripanim   off | ltr | rtl   animation du liseré\ndiagview    simple | expert   fenêtre de vérification des mises à jour\nx, y        position de l'overlay, en pixels"),
-        p("Les booléens acceptent aussi on/off, oui/non, true/false, et chaque clé a un alias français (taille, arret, redemarrer, capot, protection, verrou, ancrage, delailisere, premierplan, son, voix, demarrage, misesajour, entretien, couleurlisere, animationlisere, vueverification)."),
+        Code("mode        window | overlay | direct\nsize        25% | 50% | 75% | 100% | 125% | 160% | 200% | 250%\nshutdown    0 | 1     bouton rouge ARRÊT\nreboot      0 | 1     bouton bleu REDÉMARRER\nsecurity    0 | 1     bouton vert SÉCURITÉ\ngreen       menu | sas | lock | taskmgr | switch | logoff | services\nguard       none | cover | glass\nguardgreen  0 | 1     protéger aussi le bouton vert\nprotect     0 | 1     « Quitter » grisé\nlock        0 | 1     position verrouillée\ndock        0 | 1     repli en liseré\ndockdelay   0 à 10000 délai de survol du liseré, en ms\ntopmost     0 | 1     fenêtre au premier plan\nsound       0 | 1     annonce vocale\nvoice       femme | homme\nautostart   0 | 1     lancement à l'ouverture de session\nupdates     off | badge | prompt   mises à jour en attente\nrestartafter 5j | 36h | 0   redémarrage d'entretien (0 = jamais)\nstripcolor  #RRGGBB | rouge | bleu | vert…   couleur du liseré\nstripcolor2 #RRGGBB | …   seconde couleur de l'animation\nstripanim   off | ltr | rtl   animation du liseré\ndiagview    simple | expert   fenêtre de vérification des mises à jour\nlang        auto | fr | en   langue de l'interface\nx, y        position de l'overlay, en pixels"),
+        p("Les booléens acceptent aussi on/off, oui/non, true/false, et chaque clé a un alias français (taille, arret, redemarrer, capot, protection, verrou, ancrage, delailisere, premierplan, son, voix, demarrage, misesajour, entretien, couleurlisere, animationlisere, vueverification, langue)."),
         //
         H("Ligne de commande"),
         Code("PANIC.exe                lance selon les réglages enregistrés\nPANIC.exe --now          arrêt immédiat, sans interface ni annonce\nPANIC.exe --reboot       redémarrage immédiat (finalise les mises à jour installées)\nPANIC.exe --settings     ouvre l'interface et les paramètres\nPANIC.exe --overlay      force le mode overlay pour ce lancement\nPANIC.exe --window       force le mode fenêtre pour ce lancement\nPANIC.exe --show-config  affiche la configuration effective\nPANIC.exe --reset        efface les réglages de l'utilisateur\nPANIC.exe --log          journal dans %TEMP%\\PANIC.log\nPANIC.exe --help         ouvre cette aide"),
@@ -252,10 +264,164 @@ fn document() -> Vec<Block> {
             "En cas de souci, PANIC.exe --log écrit un journal détaillé dans %TEMP%\\PANIC.log.",
         ]),
         P(format!(
-            "PC redémarré depuis : {}   ·   Exécutable : {}\n© S.BAILLEUL + AI Claude Opus 5 — PANIC {}",
+            "PC redémarré depuis : {}   ·   Exécutable : {}\n© S.BAILLEUL + AI Claude Opus 5 — PANIC {} — licence GNU GPL v3 ou ultérieure",
             uptime::format(util::uptime_secs()),
             super::reg::exe_path(),
-            env!("CARGO_PKG_VERSION")
+            panic_core::VERSION
+        )),
+    ]
+}
+
+
+fn document_en() -> Vec<Block> {
+    use Block::*;
+    vec![
+        Title("PANIC", format!("Emergency shutdown and restart · Windows 10 and 11 · no administrator rights · version {}", panic_core::VERSION)),
+        Fig(self::Fig::Hero),
+        //
+        H("What PANIC does"),
+        p("PANIC puts three big punch buttons on screen, simple and safe, to shut down, restart or secure the PC instantly — without going through the Start menu, and without waiting for a frozen application to agree to close. Safety cover and glass against accidental clicks, cancellable countdown, discreet strip folded at the top of the screen. PANIC also tracks how long the PC has gone without a real restart, guides the installation of Windows updates through to the restart that finishes them and, after 5 days without a restart, recommends a maintenance restart."),
+        p("Why it matters: many people do not keep an eye on their updates and do not apply them. Security fixes then wait for weeks, and the whole system — personal or professional — stays exposed to vulnerabilities that have already been fixed. PANIC makes these updates visible and walks the user, step by step, through to the restart."),
+        Fig(self::Fig::Trio),
+        List(&[
+            "SHUTDOWN (red, yellow base) — immediate forced power-off: all applications are closed by force.",
+            "RESTART THE PC (blue, steel base) — full restart. It finishes Windows updates that are already installed and only waiting for it; it does not download or install new updates.",
+            "SECURITY (green) — the equivalent of Ctrl+Alt+Del: lock the session, Task Manager, switch user, sign out.",
+        ]),
+        Note("Red and blue close applications by force: anything unsaved is lost. That is the very principle of an emergency button — hence the protections described below."),
+        //
+        H("The \"PC restarted\" counter"),
+        p("With Windows fast startup, shutting the PC down and switching it on again does not really restart the system: the session is restored from a hibernation file. Installed updates stay waiting to be finished, and the PC piles up days of running time without anyone noticing. The counter shows the time elapsed since the last real startup; only a restart resets it."),
+        Fig(self::Fig::Uptime),
+        p("It appears under the buttons in window mode, in the tooltip of each button and on the notification-area icon. Its colours follow the maintenance-restart threshold (5 days by default): green under half the threshold, orange from half, red once it is reached. It is the same time as the \"Up time\" of Task Manager: sleep is counted."),
+        //
+        H("Windows updates"),
+        p("When Windows has updates for the PC, PANIC guides the user in two steps, in the order they happen. In both cases the blue button carries an orange badge, the status line says which step is in progress, and a notification appears once near the clock. A click on the orange badge immediately opens the window that explains what to do, with the latest reading; PANIC queries Windows Update at the same time and refreshes it live (the window footer shows \"Checking…\"). If nothing is left to do, it closes and confirms the PC is up to date."),
+        List(&[
+            "STEP 1 — INSTALL. Updates are available but not installed yet (for example .NET security fixes). A restart does not install them. PANIC offers \"Open Windows Update\": the page opens and starts the search; all that is left is to click \"Download & install\" (or \"Install all\"). You can keep working meanwhile. The window numbers the updates: Windows system updates in large bold type, with their nature (cumulative, security), their size and whether they are already downloaded; then, below a double line, the drivers.",
+            "STEP 2 — RESTART. The updates are installed and only waiting for a restart. As soon as the installation is over, PANIC sees it (it checks every two minutes during the hour after Windows Update was opened) and offers \"Restart now\": the blue button finishes the updates. The window lists, numbered, those installed since the last startup.",
+        ]),
+        Fig(self::Fig::Updates),
+        p("Each prompt comes two minutes after detection, never while a protection is open. \"Remind me\" postpones it by one or four hours. Antivirus definitions, which Windows installs on its own, and previews are ignored; optional drivers are listed for information but, on their own, trigger neither badge nor reminder. While the badge is shown, PANIC checks again every two minutes: it clears itself as soon as Windows is done. An update that the Windows Update history shows as already installed is no longer counted, even if the Windows cache has not crossed it off yet."),
+        List(&[
+            "Windows Update Agent: official \"restart required\" flag, and list of available updates not installed (search in the local cache, without network access or WSUS server).",
+            "Registry: RebootRequired (Windows Update), RebootPending (component servicing), UpdateExeVolatile; PackagesPending is shown in the diagnostic for information only, as it often stays set after the restart.",
+            "Check every ten minutes, on every wake from sleep, and on demand: \"Check Windows updates\" menu. The \"Open Windows Update\" menu opens the page directly.",
+        ]),
+        p("The \"Windows Update status\" window (\"Check Windows updates\" menu) opens immediately with the latest reading, then updates itself once Windows Update has answered (\"Checking…\" at the top). It always starts with the verdict, large and in colour: green \"Your PC is up to date\", orange for step 1 (install) or 2 (restart), light blue for the maintenance restart, grey if Windows Update could not be queried. Two layouts, to choose in Settings (\"Updates and maintenance\" section, \"Check window\" list):"),
+        List(&[
+            "SIMPLE VIEW (default) — four lines with a coloured dot: updates to install, restart required, running time against the maintenance threshold, Windows version; then one sentence: \"All signals are green\", or the active signal. Designed for end users.",
+            "EXPERT VIEW — three cards (updates, restart, maintenance with its gauge), then the table of technical details: Windows version, Windows Update Agent flags, titles of the updates to install, optional drivers, installations since startup, registry signals one by one; finally the settings in force. Designed for support.",
+            "In both views: \"Open Windows Update\" (first as soon as something needs doing) and \"Copy diagnostic\", which puts the full text on the clipboard, ready to paste into a ticket or an email. Esc or \"Close\" closes it.",
+        ]),
+        p("The \"Updates\" setting lets you report nothing, show the badge only, or guide step by step (default). No administrator rights are needed."),
+        //
+        H("Maintenance restart"),
+        p("For the PC's technical well-being, PANIC recommends a restart when the computer has been running too long without one, even with no update waiting. Microsoft recommends restarting a Windows PC at least once a week; PANIC's default threshold is 5 days."),
+        List(&[
+            "A restart frees the memory and \"starts Windows afresh\" — a figure of speech: your documents, files and settings are kept.",
+            "It restarts the applications, services and drivers that degrade over time (memory leaks, stuck connections, devices that stop answering).",
+            "It finishes installations waiting for a restart.",
+        ]),
+        Fig(self::Fig::Maintenance),
+        p("When the threshold is reached, the blue button gets a light-blue badge with a circular arrow, the status line says so and a notification appears once. Two minutes later, the \"Maintenance restart\" window offers \"Restart now\", \"Remind me in 1 hour\" or \"in 4 hours\". The orange keyboard outline is on \"1 hour\": Enter or Esc never restart the PC by mistake. A click on the badge reopens the window at any time."),
+        List(&[
+            "Updates come first: while an update step is shown, maintenance waits — the step-2 restart settles it at the same time, and its window says so.",
+            "Never while a protection is open. Everything clears on restart, since the counter starts again from zero.",
+            "Shutting down and switching on again does not count: with fast startup, it is not a real restart.",
+        ]),
+        p("Setting: Settings, \"Updates and maintenance\" section > \"Recommend a restart after\", in hours (4 to 72) or days (1 to 60); box unticked, no prompting. By policy: RestartAfterHours value (in hours, 0 = off). On the command line: restartafter=5d, restartafter=36h or restartafter=0."),
+        //
+        H("The safety cover"),
+        p("A translucent cover sits over each button. First click: it lifts and the voice announcement plays. Second click on the mushroom: the action fires."),
+        Fig(self::Fig::Cover),
+        Note("A double-click cannot fire the action: the second click must come at least four tenths of a second after the opening."),
+        //
+        H("The safety glass"),
+        p("A screen-printed pane in its four-screw frame. The click makes it fly into thirteen shards from the exact point you pressed; it re-forms by itself at the end of the countdown."),
+        Fig(self::Fig::Glass),
+        //
+        H("The countdown"),
+        p("Without a second click, the protection closes again after 6 seconds — or the length of the announcement plus two seconds if longer. A red ring shows it in overlay mode, a bar in window mode."),
+        Fig(self::Fig::Countdown),
+        //
+        H("The green button"),
+        p("It carries the same protection as the other two but plays no announcement: its action is not destructive. The \"Protect the green button too\" box lets you leave it free, reachable in a single click. By default it opens the security menu:"),
+        Fig(self::Fig::Green),
+        p("The menu also offers \"Windows Services\", which opens the services console (services.msc): viewing the state of a service works with a standard account; starting, stopping or changing one needs administrator rights, which Windows asks for itself."),
+        p("The \"Green button\" list in Settings can also give it a single action directly; the label on the mushroom follows the choice (LOCK, TASKS, SWITCH, SIGN OUT, SERVICES)."),
+        p("The real Ctrl+Alt+Del — the one that switches to the secure desktop — is reserved by Windows for duly authorised programs: PANIC built with uiAccess=\"true\" in its manifest, signed (Authenticode), installed in C:\\Program Files, and the \"Disable or enable software Secure Attention Sequence\" policy enabled. If a condition is missing, PANIC says so once, then shows the security menu."),
+        Code("HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\n    SoftwareSASGeneration = 2   (applications)  or 3 (services + applications)"),
+        //
+        H("Full window mode"),
+        p("A classic window: the buttons, their caption, the status and the counter. The gear at the top right opens Settings."),
+        Fig(self::Fig::Window),
+        Fig(self::Fig::Keys),
+        //
+        H("Overlay mode: the floating buttons"),
+        p("Just the buttons, frameless, above all applications. Empty areas are truly transparent: clicks beside them go through to the window underneath. Drag to move (the position is remembered), right-click for the menu."),
+        Fig(self::Fig::Overlay),
+        //
+        H("The strip at the top of the screen"),
+        p("Bring the buttons against the top edge: they fold into a thin coloured strip that takes none of the work space. Keep the mouse on the strip and the buttons come back down; they fold away by themselves one second after the mouse leaves, and stay out while a protection is open. At every start, they show fully for three seconds so they can be spotted."),
+        Fig(self::Fig::Dock),
+        Note("Hover delay: the buttons only come out if the mouse stays on the strip for this delay (400 ms by default, adjustable from 0 to 10,000 ms in Settings). A quick pass at the top of the screen — towards a tab, a title bar — does not make them pop out. A click on the strip brings them out at once."),
+        p("Colour and animation: the strip is red by default. In Settings (\"Strip at the top of the screen\" section), a click on the \"Colour\" swatch opens the Windows colour picker; the \"second colour\" is used by the animation. Three choices: solid colour, animated gradient left to right, or right to left — a gentle wave of the second colour then runs across the strip, about every two and a half seconds. The Settings preview shows the result before you confirm."),
+        //
+        H("The notification area and the menu"),
+        p("In overlay mode, a PANIC icon appears near the clock. Its tooltip gives the counter; a double-click brings the buttons back to the top centre of the main screen; a right-click opens the same menu as a right-click on the buttons."),
+        Fig(self::Fig::Tray),
+        Fig(self::Fig::Menu),
+        p("\"Exit\" is greyed out while the \"Protect Exit\" box is ticked: impossible to close the tool with an unlucky right-click. Starting PANIC.exe again while it is running also brings the buttons back to the centre."),
+        //
+        H("Button size"),
+        p("A scale from 25 % to 250 %. 100 % is the normal size: an 80-pixel base on a 100 % screen. Below 100 %, steps of 25 points for laptops and small screens: at 50 %, the three buttons fit in 130 pixels; at 25 %, they are just three discreet dots. Above, each step enlarges the buttons by about a quarter, up to large screens and touch use. Windows scaling applies on top, screen by screen."),
+        Fig(self::Fig::Sizes),
+        Note("At 25 and 50 %, the protection labels disappear and the targets become small: keep them for precise mice. In window mode, the buttons do not go below a readable size."),
+        //
+        H("Settings"),
+        p("The Settings window opens from the gear, from the menu, or with PANIC.exe --settings. It has two columns; each section is introduced by a pale-blue band. Each button has its thumbnail: a click on the thumbnail ticks or unticks \"Show\"."),
+        Fig(self::Fig::Vignettes),
+        List(&[
+            "DISPLAY — full window, overlay, or direct (starting PANIC.exe shuts the PC down; hold Shift at startup to get back to the settings); size from 25 % to 250 %; lock the position of the floating buttons; window always on top.",
+            "STRIP AT THE TOP OF THE SCREEN — fold the buttons into a strip, hover delay in milliseconds, colour, second colour, animation (solid, left to right, right to left) and preview.",
+            "BUTTONS SHOWN — a thumbnail and a box per button; at least one stays visible.",
+            "PROTECTION AND GREEN BUTTON — no protection, cover or glass; protect the green button too; green-button action (menu, Ctrl+Alt+Del, lock, tasks, switch user, sign out, Windows services).",
+            "VOICE AND STARTUP — voice announcement, Woman or Man voice with a \"Listen\" button (the announcements are recorded in French); protect \"Exit\"; start PANIC with Windows.",
+            "UPDATES AND MAINTENANCE — Windows updates (nothing, badge, or step-by-step guide); maintenance restart recommended after an adjustable time, in hours or days (5 days by default); layout of the check window: simple view or expert view.",
+            "LANGUAGE / LANGUE — below the sections, two flags: Français or English. One click is enough, the window switches language at once; OK applies it to the whole of PANIC (buttons, menus, windows, help). Until a flag is chosen, PANIC follows the Windows language: French if Windows is in French, English otherwise.",
+        ]),
+        p("A setting enforced by a group policy is greyed out, and a yellow band says so."),
+        //
+        H("Enterprise deployment"),
+        p("Installation: the installer offers \"for all users\" (C:\\Program Files\\PANIC, elevation required) or \"for me only\" (no elevation). Silently, for a software-deployment GPO, SCCM or Intune:"),
+        Code("PANIC-setup.exe /ALLUSERS    /VERYSILENT /NORESTART\nPANIC-setup.exe /CURRENTUSER /VERYSILENT /NORESTART\nPANIC-setup.exe /ALLUSERS    /VERYSILENT /TASKS=\"autostart\""),
+        p("Settings enforced by policy: put REG_DWORD values under one of these keys, for example with Group Policy Preferences (Registry). The machine key wins over the user key; a value that is present is applied at every startup and greyed out in Settings."),
+        Code("HKLM\\SOFTWARE\\Policies\\PanicButton     (machine, takes precedence)\nHKCU\\SOFTWARE\\Policies\\PanicButton     (user)\n\nUiMode        0 window, 1 overlay, 2 direct\nBtnSize5      0 = 100 %, 1 = 125 %, 2 = 160 %, 3 = 200 %, 4 = 250 %,\n              5 = 25 %, 6 = 50 %, 7 = 75 %\nShowOff       1 = red SHUTDOWN button shown\nShowReboot    1 = blue RESTART button shown\nShowSas       1 = green SECURITY button shown\nGreenAction   0 menu, 1 Ctrl+Alt+Del, 2 lock, 3 tasks,\n              4 switch user, 5 sign out, 6 services\nSafetyCover   0 = no protection, 1 = protection fitted\nGuardType     0 none, 1 cover, 2 glass\nGuardGreen    1 = protect the green button too\nProtectQuit   1 = \"Exit\" greyed out\nLockPos       1 = position locked\nDockTop       1 = fold into a strip at the top of the screen\nDockDelay     strip hover delay, in ms (0 to 10000)\nTopMost       1 = window on top\nVoice         1 = voice announcement\nVoiceSex      0 woman, 1 man\nAutoStart     1 = start at sign-in\nUpdatePrompt  0 nothing, 1 badge, 2 badge and prompt\nRestartAfterHours  maintenance restart recommended after N hours\n              (120 = 5 days, default; 0 = off; 4 to 1440)\nStripColor    strip colour, 0xRRGGBB (default 0xE02820, red)\nStripColor2   second animation colour (default 0xFFA020)\nStripAnim     0 solid, 1 left to right, 2 right to left\nDiagView      check window: 0 simple view, 1 expert view\nLanguage      language: 0 Windows language, 1 French, 2 English"),
+        p("Command line: the same settings, for a sign-in script. The command writes the user's settings and returns without any interface; exit code 0, or 2 if a key or value is unknown. If PANIC is already open, it rereads its settings at once."),
+        Code("PANIC.exe --config mode=overlay dock=1 dockdelay=600 size=50% ^\n                   voice=man protect=1 lock=1 autostart=1 lang=en"),
+        Code("mode        window | overlay | direct\nsize        25% | 50% | 75% | 100% | 125% | 160% | 200% | 250%\nshutdown    0 | 1     red SHUTDOWN button\nreboot      0 | 1     blue RESTART button\nsecurity    0 | 1     green SECURITY button\ngreen       menu | sas | lock | taskmgr | switch | logoff | services\nguard       none | cover | glass\nguardgreen  0 | 1     protect the green button too\nprotect     0 | 1     \"Exit\" greyed out\nlock        0 | 1     position locked\ndock        0 | 1     fold into a strip\ndockdelay   0 to 10000  strip hover delay, in ms\ntopmost     0 | 1     window on top\nsound       0 | 1     voice announcement\nvoice       woman | man\nautostart   0 | 1     start at sign-in\nupdates     off | badge | prompt   pending updates\nrestartafter 5d | 36h | 0   maintenance restart (0 = never)\nstripcolor  #RRGGBB | red | blue | green…   strip colour\nstripcolor2 #RRGGBB | …   second animation colour\nstripanim   off | ltr | rtl   strip animation\ndiagview    simple | expert   update check window\nlang        auto | fr | en   interface language\nx, y        overlay position, in pixels"),
+        p("Booleans also accept on/off, yes/no, true/false, and each key has a French alias (taille, arret, redemarrer, capot, protection, verrou, ancrage, delailisere, premierplan, son, voix, demarrage, misesajour, entretien, couleurlisere, animationlisere, vueverification, langue)."),
+        //
+        H("Command line"),
+        Code("PANIC.exe                starts according to the saved settings\nPANIC.exe --now          immediate shutdown, no interface or announcement\nPANIC.exe --reboot       immediate restart (finishes installed updates)\nPANIC.exe --settings     opens the interface and the settings\nPANIC.exe --overlay      forces overlay mode for this run\nPANIC.exe --window       forces window mode for this run\nPANIC.exe --show-config  shows the effective configuration\nPANIC.exe --reset        clears the user's settings\nPANIC.exe --log          log in %TEMP%\\PANIC.log\nPANIC.exe --help         opens this help"),
+        p("Global keyboard shortcut: right-click a shortcut to PANIC.exe, Properties, \"Shortcut key\" field (for example Ctrl+Alt+Shift+P). Add --now or --reboot to the target to fire without any interface."),
+        //
+        H("Good to know"),
+        List(&[
+            "The user's settings are saved in HKEY_CURRENT_USER\\Software\\PanicButton; no file is created next to the executable.",
+            "The shutdown privilege belongs by default to every interactive user. If a policy denies it, PANIC tries shutdown.exe, then shows a clear message.",
+            "PANIC talks to no server: all checks are local.",
+            "Floating-button guard: if Windows moves, hides or pushes the buttons or the strip under another window (screen asleep, unplugged or plugged back, remote desktop, resolution change, another \"always on top\" application), PANIC puts them back within two seconds — except in front of a full-screen application (video, presentation). Each correction is written to the log (--log).",
+            "The four voice announcements (in French) are built into the executable; all drawing is vector-based, sharp on high-definition screens.",
+            "The first time an unsigned executable runs, SmartScreen may warn: \"More info\" then \"Run anyway\". The ENTREPRISE kit installed with PANIC explains how to sign it and allow it across the fleet.",
+            "If something goes wrong, PANIC.exe --log writes a detailed log to %TEMP%\\PANIC.log.",
+        ]),
+        P(format!(
+            "PC restarted: {} ago   ·   Executable: {}\n© S.BAILLEUL + AI Claude Opus 5 — PANIC {} — GNU GPL v3 or later licence",
+            uptime::format(util::uptime_secs()),
+            super::reg::exe_path(),
+            panic_core::VERSION
         )),
     ]
 }
@@ -334,7 +500,7 @@ pub fn open() -> HWND {
         })
     });
     let cls = wide(CLASS);
-    let title = wide(concat!("PANIC ", env!("CARGO_PKG_VERSION"), " — Aide"));
+    let title = wide(&tf!("PANIC {} — Aide", "PANIC {} — Help", panic_core::VERSION));
     let hwnd = unsafe {
         CreateWindowExW(
             WS_EX_TOPMOST,
@@ -970,11 +1136,11 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                 cursor(c, cx - gap + r * 0.2, cy + r * 0.1, s);
             }
             let msg = if tt < 900.0 {
-                "Verrouillé : un capot protège chaque bouton."
+                tr("Verrouillé : un capot protège chaque bouton.", "Locked: a cover protects each button.")
             } else if tt < 5300.0 {
-                "1er clic : le capot se lève et l'annonce est jouée — 2e clic sur le champignon : l'action part."
+                tr("1er clic : le capot se lève et l'annonce est jouée — 2e clic sur le champignon : l'action part.", "1st click: the cover lifts and the announcement plays — 2nd click on the mushroom: the action fires.")
             } else {
-                "Sans second clic, la protection se remet en place toute seule."
+                tr("Sans second clic, la protection se remet en place toute seule.", "Without a second click, the protection closes again by itself.")
             };
             caption(
                 c,
@@ -991,13 +1157,13 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             let r = 44.0 * s;
             let col = (w / 3.0).min(250.0 * s);
             let items = [
-                (ButtonKind::Off, "ARRÊT", "Extinction forcée immédiate"),
+                (ButtonKind::Off, tr("ARRÊT", "SHUTDOWN"), tr("Extinction forcée immédiate", "Immediate forced power-off")),
                 (
                     ButtonKind::Reboot,
-                    "REDÉMARRER LE PC",
-                    "Cycle complet du système",
+                    tr("REDÉMARRER LE PC", "RESTART THE PC"),
+                    tr("Cycle complet du système", "Full system cycle"),
                 ),
-                (ButtonKind::Sas, "SÉCURITÉ", "Verrouiller, tâches, session…"),
+                (ButtonKind::Sas, tr("SÉCURITÉ", "SECURITY"), tr("Verrouiller, tâches, session…", "Lock, tasks, session…")),
             ];
             for (i, (kind, t1, t2)) in items.iter().enumerate() {
                 let bx = cx + (i as f32 - 1.0) * col;
@@ -1026,15 +1192,15 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
         }
         Fig::Uptime => {
             let items = [
-                ("1 jour 5 h 12", "moins de la moitié du seuil", Level::Fresh),
-                ("3 jours 4 h 00", "à partir de la moitié", Level::Aging),
-                ("9 jours 2 h 40", "seuil atteint : redémarrez", Level::Stale),
+                (tr("1 jour 5 h 12", "1 day 5 h 12"), tr("moins de la moitié du seuil", "under half the threshold"), Level::Fresh),
+                (tr("3 jours 4 h 00", "3 days 4 h 00"), tr("à partir de la moitié", "from half the threshold"), Level::Aging),
+                (tr("9 jours 2 h 40", "9 days 2 h 40"), tr("seuil atteint : redémarrez", "threshold reached: restart"), Level::Stale),
             ];
             let col = w / 3.0;
             caption(
                 c,
                 f,
-                "PC redémarré depuis :",
+                tr("PC redémarré depuis :", "PC restarted:"),
                 cx,
                 y + 12.0 * s,
                 w - 40.0 * s,
@@ -1084,18 +1250,18 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             let cy = y + 30.0 * s + r;
             let texts: [(&str, &str); 3] = if glass {
                 [
-                    ("Verrouillé", "La glace « BRISER LA GLACE »"),
+                    (tr("Verrouillé", "Locked"), tr("La glace « BRISER LA GLACE »", "The \"BREAK THE GLASS\" pane")),
                     (
-                        "1er clic : la glace éclate",
-                        "13 éclats depuis le point d'impact",
+                        tr("1er clic : la glace éclate", "1st click: the glass shatters"),
+                        tr("13 éclats depuis le point d'impact", "13 shards from the point of impact"),
                     ),
-                    ("Armé", "2e clic sur le champignon : l'action part"),
+                    (tr("Armé", "Armed"), tr("2e clic sur le champignon : l'action part", "2nd click on the mushroom: the action fires")),
                 ]
             } else {
                 [
-                    ("Verrouillé", "Le capot recouvre le bouton"),
-                    ("1er clic : le capot se lève", "Annonce vocale, décompte"),
-                    ("2e clic : l'action part", "« ARRÊT EN COURS… »"),
+                    (tr("Verrouillé", "Locked"), tr("Le capot recouvre le bouton", "The cover hides the button")),
+                    (tr("1er clic : le capot se lève", "1st click: the cover lifts"), tr("Annonce vocale, décompte", "Voice announcement, countdown")),
+                    (tr("2e clic : l'action part", "2nd click: the action fires"), tr("« ARRÊT EN COURS… »", "\"SHUTTING DOWN…\"")),
                 ]
             };
             for i in 0..3 {
@@ -1165,7 +1331,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             caption(
                 c,
                 f,
-                "Overlay : l'anneau rouge se vide",
+                tr("Overlay : l'anneau rouge se vide", "Overlay: the red ring empties"),
                 bx1,
                 cy + r + 16.0 * s,
                 w / 2.0 - 20.0 * s,
@@ -1192,7 +1358,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             caption(
                 c,
                 f,
-                "Fenêtre : la barre raccourcit",
+                tr("Fenêtre : la barre raccourcit", "Window: the bar shrinks"),
                 bx2,
                 cy + r + 16.0 * s,
                 w / 2.0 - 20.0 * s,
@@ -1202,7 +1368,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             caption(
                 c,
                 f,
-                "6 secondes, ou durée de l'annonce + 2 secondes",
+                tr("6 secondes, ou durée de l'annonce + 2 secondes", "6 seconds, or announcement length + 2 seconds"),
                 cx,
                 y + h - 30.0 * s,
                 w - 40.0 * s,
@@ -1220,7 +1386,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             caption(
                 c,
                 f,
-                "Bouton vert",
+                tr("Bouton vert", "Green button"),
                 bx,
                 cy + r + 14.0 * s,
                 200.0 * s,
@@ -1233,12 +1399,12 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                 c,
                 f,
                 &[
-                    ("Verrouiller la session", false, false),
-                    ("Gestionnaire des tâches", false, false),
-                    ("Changer d'utilisateur", false, false),
-                    ("Fermer la session", false, false),
+                    (tr("Verrouiller la session", "Lock the session"), false, false),
+                    (tr("Gestionnaire des tâches", "Task Manager"), false, false),
+                    (tr("Changer d'utilisateur", "Switch user"), false, false),
+                    (tr("Fermer la session", "Sign out"), false, false),
                     ("", false, false),
-                    ("Services Windows", false, false),
+                    (tr("Services Windows", "Windows Services"), false, false),
                 ],
                 mx,
                 cy - 72.0 * s,
@@ -1260,7 +1426,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                 22.0 * s,
             );
             c.text(
-                "PANIC — Arrêt / Redémarrage d'urgence",
+                tr("PANIC — Arrêt / Redémarrage d'urgence", "PANIC — Emergency shutdown / restart"),
                 &f.small,
                 argb(255, 30, 30, 30),
                 ox + 8.0 * s,
@@ -1310,11 +1476,11 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                     titles_y: 79.0,
                     caption_y: cyy + 1.12 * r + 16.0,
                     col_w,
-                    status: "VERROUILLÉ  —  cliquez sur un capot",
+                    status: tr("VERROUILLÉ  —  cliquez sur un capot", "LOCKED  —  click a cover"),
                     status_color: argb(255, 120, 210, 140),
-                    uptime: "PC redémarré depuis : 5 h 12",
+                    uptime: tr("PC redémarré depuis : 5 h 12", "PC restarted: 5 h 12 ago"),
                     uptime_color: draw::level_color(Level::Fresh),
-                    footer: "Quitter protégé (voir Paramètres)   ·   roue dentée : paramètres",
+                    footer: tr("Quitter protégé (voir Paramètres)   ·   roue dentée : paramètres", "Exit protected (see Settings)   ·   gear: settings"),
                     gear: (mw - 30.0, 37.0, 12.0),
                     gear_hot: true,
                 },
@@ -1332,7 +1498,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             caption(
                 c,
                 f,
-                "Paramètres",
+                tr("Paramètres", "Settings"),
                 gx - 40.0 * s,
                 gy + 22.0 * k.max(0.6),
                 110.0 * s,
@@ -1342,9 +1508,9 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
         }
         Fig::Keys => {
             let keys: [(&[&str], &str); 3] = [
-                (&["<", ">", "Tab"], "choisir le bouton (flèches ou Tab)"),
-                (&["Espace", "Entrée"], "ouvrir, puis déclencher"),
-                (&["Échap"], "quitter (si non protégé)"),
+                (&["<", ">", "Tab"], tr("choisir le bouton (flèches ou Tab)", "choose the button (arrows or Tab)")),
+                (&[tr("Espace", "Space"), tr("Entrée", "Enter")], tr("ouvrir, puis déclencher", "open, then fire")),
+                (&[tr("Échap", "Esc")], tr("quitter (si non protégé)", "exit (if not protected)")),
             ];
             let col = w / 3.0;
             for (i, (caps, what)) in keys.iter().enumerate() {
@@ -1429,16 +1595,16 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                 c,
                 f,
                 &[
-                    "REDÉMARRER LE PC — cycle complet",
-                    "PC redémarré depuis : 5 h 12",
-                    "Glissez pour déplacer, clic droit pour le menu.",
+                    tr("REDÉMARRER LE PC — cycle complet", "RESTART THE PC — full cycle"),
+                    tr("PC redémarré depuis : 5 h 12", "PC restarted: 5 h 12 ago"),
+                    tr("Glissez pour déplacer, clic droit pour le menu.", "Drag to move, right-click for the menu."),
                 ],
                 bx0 - 30.0 * s,
                 by + r + 28.0 * s,
                 s,
             );
             c.reset_clip();
-            caption(c, f, "Les boutons flottent au-dessus des applications ; le reste de l'écran reste cliquable.", cx, dy + dh + 10.0 * s, dw - 20.0 * s, true, ON_DARK);
+            caption(c, f, tr("Les boutons flottent au-dessus des applications ; le reste de l'écran reste cliquable.", "The buttons float above the applications; the rest of the screen stays clickable."), cx, dy + dh + 10.0 * s, dw - 20.0 * s, true, ON_DARK);
         }
         Fig::Dock => {
             let half = (w - 48.0 * s) / 2.0;
@@ -1475,9 +1641,9 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                 }
                 c.reset_clip();
                 let t1 = if i == 0 {
-                    "Replié : un liseré de 6 pixels"
+                    tr("Replié : un liseré de 6 pixels", "Folded: a 6-pixel strip")
                 } else {
-                    "Survolé : les boutons redescendent"
+                    tr("Survolé : les boutons redescendent", "Hovered: the buttons come back down")
                 };
                 caption(
                     c,
@@ -1541,7 +1707,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             let (tw, _) = bubble(
                 c,
                 f,
-                &["PANIC — PC redémarré depuis : 5 h 12"],
+                &[tr("PANIC — PC redémarré depuis : 5 h 12", "PANIC — PC restarted: 5 h 12 ago")],
                 0.0,
                 -1000.0,
                 s,
@@ -1549,7 +1715,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             bubble(
                 c,
                 f,
-                &["PANIC — PC redémarré depuis : 5 h 12"],
+                &[tr("PANIC — PC redémarré depuis : 5 h 12", "PANIC — PC restarted: 5 h 12 ago")],
                 (ix - tw + 20.0 * s).max(bx),
                 by - 40.0 * s,
                 s,
@@ -1557,7 +1723,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             caption(
                 c,
                 f,
-                "Double-clic : boutons au centre · clic droit : menu",
+                tr("Double-clic : boutons au centre · clic droit : menu", "Double-click: buttons to the centre · right-click: menu"),
                 bx + bw * 0.3,
                 y + 16.0 * s,
                 bw * 0.6,
@@ -1582,7 +1748,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             caption(
                 c,
                 f,
-                "Clic droit sur les boutons",
+                tr("Clic droit sur les boutons", "Right-click on the buttons"),
                 bx0,
                 cy + r + 16.0 * s,
                 220.0 * s,
@@ -1593,13 +1759,13 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                 c,
                 f,
                 &[
-                    ("Paramètres…", false, false),
-                    ("Verrouiller la position", true, false),
-                    ("Replacer les boutons au centre", false, false),
-                    ("Basculer en mode fenêtre", false, false),
-                    ("Aide…", false, false),
+                    (tr("Paramètres…", "Settings…"), false, false),
+                    (tr("Verrouiller la position", "Lock position"), true, false),
+                    (tr("Replacer les boutons au centre", "Move the buttons back to the centre"), false, false),
+                    (tr("Basculer en mode fenêtre", "Switch to window mode"), false, false),
+                    (tr("Aide…", "Help…"), false, false),
                     ("", false, false),
-                    ("Quitter  (protégé — voir Paramètres)", false, true),
+                    (tr("Quitter  (protégé — voir Paramètres)", "Exit  (protected — see Settings)"), false, true),
                 ],
                 bx0 + 2.0 * r + 30.0 * s,
                 y + 20.0 * s,
@@ -1611,9 +1777,9 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             let r = 32.0 * s;
             let col = (w - 40.0 * s) / 3.0;
             let names = [
-                "Afficher  ARRÊT",
-                "Afficher  REDÉMARRER",
-                "Afficher  SÉCURITÉ",
+                tr("Afficher  ARRÊT", "Show  SHUTDOWN"),
+                tr("Afficher  REDÉMARRER", "Show  RESTART"),
+                tr("Afficher  SÉCURITÉ", "Show  SECURITY"),
             ];
             let kinds = [ButtonKind::Off, ButtonKind::Reboot, ButtonKind::Sas];
             let shown = [true, true, false];
@@ -1678,7 +1844,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                 26.0 * s,
             );
             c.text(
-                "Certains réglages sont imposés par la stratégie de l'entreprise (GPO).",
+                tr("Certains réglages sont imposés par la stratégie de l'entreprise (GPO).", "Some settings are enforced by your organisation's policy (GPO)."),
                 &f.small_bold,
                 argb(255, 90, 60, 0),
                 px,
@@ -1699,7 +1865,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             caption(
                 c,
                 f,
-                "Pastille sur le bouton bleu",
+                tr("Pastille sur le bouton bleu", "Badge on the blue button"),
                 bx,
                 cy + r + 14.0 * s,
                 200.0 * s,
@@ -1709,7 +1875,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             caption(
                 c,
                 f,
-                "ÉTAPE 1/2  ·  ÉTAPE 2/2",
+                tr("ÉTAPE 1/2  ·  ÉTAPE 2/2", "STEP 1/2  ·  STEP 2/2"),
                 bx,
                 cy + r + 34.0 * s,
                 220.0 * s,
@@ -1769,7 +1935,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             v.badge = draw::Badge::Update;
             draw::button(c, &v);
             c.text(
-                "ÉTAPE 1 SUR 2",
+                tr("ÉTAPE 1 SUR 2", "STEP 1 OF 2"),
                 &f.small_bold,
                 argb(255, 255, 176, 40),
                 dx + 44.0 * s,
@@ -1779,7 +1945,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                 false,
             );
             c.text(
-                "Des mises à jour sont à installer",
+                tr("Des mises à jour sont à installer", "Updates are waiting to be installed"),
                 &f.small_bold,
                 white,
                 dx + 44.0 * s,
@@ -1815,13 +1981,13 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             row(
                 c,
                 "1",
-                "Mise à jour cumulative pour Windows",
+                tr("Mise à jour cumulative pour Windows", "Cumulative Update for Windows"),
                 ly,
                 orange,
                 true,
             );
             ly += 21.0 * s;
-            row(c, "2", "Sécurité pour Microsoft .NET", ly, orange, true);
+            row(c, "2", tr("Sécurité pour Microsoft .NET", "Security for Microsoft .NET"), ly, orange, true);
             ly += 23.0 * s;
             let pen = Pen::new(grey, s.max(1.0));
             c.line(&pen, dx + 10.0 * s, ly, dx + dw - 10.0 * s, ly);
@@ -1833,13 +1999,13 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                 ly + 3.0 * s,
             );
             ly += 8.0 * s;
-            row(c, "3", "Pilote (facultatif)", ly, grey, false);
+            row(c, "3", tr("Pilote (facultatif)", "Driver (optional)"), ly, grey, false);
             ly += 24.0 * s;
             let p = Path::new();
             p.round_rect(dx + 10.0 * s, ly, dw - 20.0 * s, 24.0 * s, 4.0 * s);
             c.fill_path(&Brush::solid(blue), &p);
             c.text(
-                "Ouvrir Windows Update",
+                tr("Ouvrir Windows Update", "Open Windows Update"),
                 &f.small_bold,
                 white,
                 dx + 10.0 * s,
@@ -1850,7 +2016,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             );
             ly += 29.0 * s;
             let bw = (dw - 25.0 * s) / 2.0;
-            for (i, t) in ["Dans 1 heure", "Dans 4 heures"].iter().enumerate() {
+            for (i, t) in [tr("Dans 1 heure", "In 1 hour"), tr("Dans 4 heures", "In 4 hours")].iter().enumerate() {
                 let bx = dx + 10.0 * s + i as f32 * (bw + 5.0 * s);
                 let p = Path::new();
                 p.round_rect(bx, ly, bw, 20.0 * s, 4.0 * s);
@@ -1869,7 +2035,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             caption(
                 c,
                 f,
-                "Pastille d'entretien",
+                tr("Pastille d'entretien", "Maintenance badge"),
                 bx,
                 cy + r + 14.0 * s,
                 200.0 * s,
@@ -1879,7 +2045,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             caption(
                 c,
                 f,
-                "seuil atteint (5 jours par défaut)",
+                tr("seuil atteint (5 jours par défaut)", "threshold reached (5 days by default)"),
                 bx,
                 cy + r + 34.0 * s,
                 240.0 * s,
@@ -1912,7 +2078,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             v.badge = draw::Badge::Maintenance;
             draw::button(c, &v);
             c.text(
-                "ENTRETIEN DU PC",
+                tr("ENTRETIEN DU PC", "PC MAINTENANCE"),
                 &f.small_bold,
                 argb(255, 127, 196, 255),
                 dx + 44.0 * s,
@@ -1922,7 +2088,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                 false,
             );
             c.text(
-                "Un redémarrage est conseillé",
+                tr("Un redémarrage est conseillé", "A restart is recommended"),
                 &f.small_bold,
                 white,
                 dx + 44.0 * s,
@@ -1936,7 +2102,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             p.round_rect(dx + 10.0 * s, ly, dw - 20.0 * s, 24.0 * s, 4.0 * s);
             c.fill_path(&Brush::solid(argb(255, 255, 244, 242)), &p);
             c.text(
-                "PC allumé depuis",
+                tr("PC allumé depuis", "PC running for"),
                 &f.small,
                 argb(255, 60, 60, 60),
                 dx + 18.0 * s,
@@ -1945,7 +2111,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                 24.0 * s,
                 false,
             );
-            let t = "9 jours 4 h";
+            let t = tr("9 jours 4 h", "9 days 4 h");
             let tw = c.measure(t, &f.small_bold);
             c.text(
                 t,
@@ -1959,9 +2125,9 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             );
             ly += 30.0 * s;
             for (n, t) in [
-                ("1", "« relance Windows à neuf »"),
-                ("2", "applications et pilotes relancés"),
-                ("3", "installations terminées"),
+                ("1", tr("« relance Windows à neuf »", "\"starts Windows afresh\"")),
+                ("2", tr("applications et pilotes relancés", "applications and drivers restarted")),
+                ("3", tr("installations terminées", "installations finished")),
             ] {
                 c.fill_circle(&Brush::solid(num), dx + 18.0 * s, ly + 8.0 * s, 8.0 * s);
                 c.text(
@@ -1991,7 +2157,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             p.round_rect(dx + 10.0 * s, ly, dw - 20.0 * s, 24.0 * s, 4.0 * s);
             c.fill_path(&Brush::solid(blue), &p);
             c.text(
-                "Redémarrer maintenant",
+                tr("Redémarrer maintenant", "Restart now"),
                 &f.small_bold,
                 white,
                 dx + 10.0 * s,
@@ -2002,7 +2168,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             );
             ly += 29.0 * s;
             let bw = (dw - 25.0 * s) / 2.0;
-            for (i, t) in ["Dans 1 heure", "Dans 4 heures"].iter().enumerate() {
+            for (i, t) in [tr("Dans 1 heure", "In 1 hour"), tr("Dans 4 heures", "In 4 hours")].iter().enumerate() {
                 let bx = dx + 10.0 * s + i as f32 * (bw + 5.0 * s);
                 let p = Path::new();
                 p.round_rect(bx, ly, bw, 20.0 * s, 4.0 * s);
@@ -2051,8 +2217,8 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
                     ON_DARK,
                 );
                 let note = match b {
-                    BtnSize::P50 => "portable",
-                    BtnSize::P100 => "normale",
+                    BtnSize::P50 => tr("portable", "laptop"),
+                    BtnSize::P100 => tr("normale", "normal"),
                     _ => "",
                 };
                 if !note.is_empty() {
@@ -2072,7 +2238,7 @@ fn draw_fig(c: &Canvas, fig: Fig, x: f32, y: f32, w: f32, h: f32, s: f32, f: &Fo
             caption(
                 c,
                 f,
-                "De 25 à 250 % : petits écrans à gauche, grands écrans à droite",
+                tr("De 25 à 250 % : petits écrans à gauche, grands écrans à droite", "From 25 to 250 %: small screens on the left, large screens on the right"),
                 cx,
                 y + 14.0 * s,
                 w - 40.0 * s,
