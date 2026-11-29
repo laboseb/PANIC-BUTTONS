@@ -1,0 +1,83 @@
+[package]
+name         = "panic-rs"
+version      = "1.6.0"
+edition      = "2021"
+rust-version = "1.85"
+description  = "PANIC — bouton d'arret d'urgence Windows 10/11 (portage Rust)"
+authors      = ["S. BAILLEUL"]
+license      = "Proprietary"
+publish      = false
+
+# ---------------------------------------------------------------------------
+#  Deux cibles volontairement separees :
+#
+#  [lib] panic_core  = logique PURE, sans aucun appel Win32.
+#                      Configuration, ligne de commande, strategies GPO,
+#                      geometrie, armement des protections, compteur.
+#                      -> se teste sur n'importe quel OS : cargo test
+#
+#  [[bin]] PANIC     = la coquille Win32 (src/win/ : fenetre, overlay,
+#                      dessin GDI+, registre, arret, parametres, aide).
+#                      -> compile seulement pour Windows ; ailleurs il se
+#                         reduit a sa face ligne de commande.
+#
+#  Interet : tout ce qui peut etre teste l'est, et les erreurs de liaison
+#  Win32 restent confinees dans un seul etage.
+# ---------------------------------------------------------------------------
+
+[lib]
+name = "panic_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "PANIC"
+path = "src/main.rs"
+
+[target.'cfg(windows)'.dependencies]
+# Liaisons Win32 brutes publiees par Microsoft (pas de COM, pas de macro) :
+# des signatures C telles quelles, stables et previsibles.
+windows-sys = { version = "=0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_GdiPlus",
+    "Win32_Media_Audio",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Registry",
+    "Win32_System_Shutdown",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Controls",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+# Agent Windows Update (COM) : savoir si Windows attend un redemarrage et si
+# des mises a jour sont telechargees, pretes a s'installer. Interfaces COM
+# typees, d'ou la crate « windows » (seulement ces trois modules).
+windows = { version = "=0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_UpdateAgent",
+] }
+
+[build-dependencies]
+# Compile panic.rc (icone, manifeste, version, sons WAV) et le lie au binaire.
+#
+# Volontairement PAS sous [target.'cfg(windows)'...] : pour une dependance de
+# build, le cfg est evalue sur la machine qui compile, pas sur la cible. En
+# compilation croisee depuis Linux la crate serait absente alors qu'elle est
+# justement necessaire. C'est build.rs qui decide, via CARGO_CFG_TARGET_OS.
+embed-resource = "=3.0.12"
+
+[profile.release]
+opt-level     = "z"      # binaire compact, comme la version C++ (-O2 -static)
+lto           = true
+codegen-units = 1
+panic         = "abort"  # pas de deroulement de pile : .exe minimal
+strip         = true
