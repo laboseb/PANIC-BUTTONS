@@ -5,7 +5,7 @@ edition      = "2021"
 rust-version = "1.85"
 description  = "PANIC — bouton d'arret d'urgence Windows 10/11 (portage Rust)"
 authors      = ["S. BAILLEUL"]
-license      = "Proprietary"
+license      = "GPL-3.0-or-later"
 publish      = false
 
 # ---------------------------------------------------------------------------

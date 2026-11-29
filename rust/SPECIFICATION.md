@@ -63,6 +63,7 @@ Instance unique : mutex `Local\PanicButtonSingleInstance`
 | `stripcolor2` / `couleurlisere2` | `StripColor2` | `StripColor2` | seconde couleur de l'animation (défaut 0xFFA020) — 1.5.5 |
 | `stripanim` / `animationlisere` | `StripAnim` | `StripAnim` | 0 off (fixe), 1 ltr (gauche → droite), 2 rtl (droite → gauche) — 1.5.5 |
 | `diagview` / `vueverification` | `DiagView` | `DiagView` | 0 simple (vue simplifiée, défaut), 1 expert — fenêtre « État de Windows Update » — 1.6.0 |
+| `lang` / `langue` / `language` | `Language` | `Language` | 0 auto (langue de Windows, défaut), 1 français, 2 anglais — 1.6.0B |
 | `x`, `y` | `OverlayX`, `OverlayY` | — | pixels |
 
 Trois pièges que le portage conserve tels quels :

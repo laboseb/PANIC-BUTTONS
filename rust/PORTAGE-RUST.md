@@ -1,6 +1,8 @@
 ﻿# PANIC — version Rust
 
-(c) S. BAILLEUL + AI Claude Opus 5 — version 1.6.0, 29 novembre 2026
+(c) S. BAILLEUL + AI Claude Opus 5 — version 1.6.0B, 29 novembre 2026
+
+**1.6.0B** : version bilingue français / anglais. Module `src/i18n.rs` (langue active globale, `t(fr, en)` et macro `tf!` pour les textes formatés : chaque texte est écrit dans les deux langues là où il sert) ; réglage `lang` / valeur `Language` (`config::Lang` : `Auto` suit `GetUserDefaultUILanguage`, `Fr`, `En`) appliqué par `reg::apply_language` à chaque chargement de la configuration ; Paramètres : ligne « Langue / Language » à deux drapeaux dessinés en GDI+ (`draw::flag_fr`, `flag_uk`, `flag_us`), la fenêtre se reconstruit aussitôt dans la langue choisie, Annuler restaure la langue en vigueur ; aide intégrée en deux documents (`document_fr`, `document_en`) ; `--export-figures DIR échelle en|fr` ; aide de la ligne de commande en anglais (`cli::usage_en`) ; version affichée `panic_core::VERSION` (« 1.6.0B », Cargo restant en 1.6.0, semver oblige) ; licence GPL-3.0-or-later.
 
 **1.6.0** : fenêtre « État de Windows Update » (`src/win/diagwin.rs`) en deux présentations, `diagview` / valeur `DiagView` (`config::DiagView`) : vue simplifiée (verdict, lignes à pastille) et vue expert (cartes, tableau des signaux, réglages) ; ouverture immédiate puis actualisation en direct (`Fx::DiagOpen`, `Fx::DiagRefresh`) ; « Copier le diagnostic » (presse-papiers `CF_UNICODETEXT`) ; version de Windows en clair (`reg::windows_label`).
 
@@ -31,18 +33,19 @@ relevée sur le `PANIC.exe` C++ validé (`panic.cpp` n'existant plus).
 | `src/win/draw.rs` | dessin : bouton, capot, glace et ses 13 éclats, anneau, liseré, fenêtre complète |
 | `src/win/app.rs` | état, fenêtre complète, overlay transparent, ancrage en haut d'écran, zone de notification, menus, info-bulles, DPI par écran |
 | `src/win/settings.rs` | fenêtre Paramètres, vignettes, verrous GPO grisés |
+| `src/i18n.rs` | langue de l'interface : `t(fr, en)`, `tf!`, langue active |
 | `src/win/diagwin.rs` | fenêtre « État de Windows Update » : verdict, vue simplifiée ou expert, copie du diagnostic |
 | `src/win/updwin.rs` | fenêtre « Mises à jour Windows » : étape 1 ou 2, liste numérotée (système en gras, pilotes sous un double trait), boutons, clavier |
 | `src/win/wua.rs` | Agent Windows Update (COM, fil d'exécution séparé) : redémarrage requis, mises à jour disponibles non installées |
 | `src/win/help.rs` | aide illustrée : document dessiné en GDI+, illustrations tracées par `draw.rs` (boutons, capot, glace, décompte, menus, overlay, liseré, zone de notification, échelle des tailles), animation d'ouverture, défilement molette et clavier |
 | `src/win/mod.rs` | démarrage : ligne de commande, mode direct, instance unique, boucle de messages |
 
-**98 tests** couvrent le cœur (`cargo test`), dont les scénarios qui avaient
+**100 tests** couvrent le cœur (`cargo test`), dont les scénarios qui avaient
 fait planter la version C++ sur le troisième bouton.
 
 ## Vérifications faites avant livraison
 
-* `cargo test` : 98 tests passés.
+* `cargo test` : 100 tests passés.
 * `cargo clippy` et `cargo fmt --check` sur le cœur : propres.
 * Compilation complète pour `x86_64-pc-windows-gnu` (MinGW) : **aucune erreur,
   aucun avertissement**. Vérification de types complète pour
