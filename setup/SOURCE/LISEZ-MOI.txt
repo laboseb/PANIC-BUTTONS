@@ -1,11 +1,13 @@
 ﻿PANIC — Arrêt et redémarrage d'urgence pour Windows 10 / 11
 ============================================================
-© S.BAILLEUL + AI Claude Opus 5 — version Rust, 21 octobre 2026
+© S.BAILLEUL + AI Claude Opus 5 — version 1.6.0B (français / English), 29 novembre 2026
+Licence GNU GPL v3 ou ultérieure (LICENSE.txt) — code source : github.com/laboseb/PANIC-BUTTONS
 
 PANIC.exe est autonome : aucune installation, aucune dépendance, aucun droit
 administrateur. Posez-le où vous voulez (Bureau, clé USB…) et lancez-le.
 64 bits, environ 1,5 Mo (les quatre annonces vocales sont intégrées dedans).
-Écrit en Rust ; s'installe aussi proprement avec PANIC-1.6.0-setup.exe.
+Écrit en Rust ; s'installe aussi proprement avec PANIC-1.6.0B-setup.exe.
+English speakers: see README.txt and PANIC-User-Guide.pdf.
 
 
 LES TROIS BOUTONS
@@ -285,6 +287,18 @@ l'overlay, ou icône de la zone de notification).
     ou lancez  PANIC.exe --settings
 
 
+LANGUE / LANGUAGE
+-----------------
+PANIC parle français ou anglais : boutons, menus, fenêtres, info-bulles,
+notifications et aide intégrée. Dans Paramètres, sous les rubriques, deux
+drapeaux : « Français » et « English ». Un clic, et la fenêtre change
+aussitôt de langue ; OK l'applique à tout PANIC. Tant qu'aucun drapeau n'a
+été choisi, PANIC suit la langue de Windows (français si Windows est en
+français, anglais sinon). Les annonces vocales restent en français.
+GPO : Language (0 langue de Windows, 1 français, 2 anglais) ; ligne de
+commande : lang=auto | fr | en.
+
+
 AUTRES RÉGLAGES
 ---------------
 · Boutons affichés
@@ -432,11 +446,12 @@ valeur est inconnue. Ajoutez --run pour enchaîner sur le lancement normal.
     stripcolor2 = #RRGGBB | ...   seconde couleur de l'animation
     stripanim   = off | ltr | rtl   animation du liseré
     diagview    = simple | expert   fenêtre de vérification des mises à jour
+    lang        = auto | fr | en   langue de l'interface
     x, y        = position de l'overlay, en pixels
 
 Les booléens acceptent aussi on/off, oui/non, true/false. Alias français
 des clés : taille, arret, redemarrer, capot, protection, verrou, ancrage,
-premierplan, son, voix, demarrage.
+premierplan, son, voix, demarrage, langue.
 
 Exemple de script d'ouverture de session :
 
@@ -486,6 +501,7 @@ Valeurs, toutes de type REG_DWORD :
     StripColor2   seconde couleur de l'animation (défaut 0xFFA020)
     StripAnim     0 fixe, 1 de gauche à droite, 2 de droite à gauche
     DiagView      fenêtre de vérification : 0 vue simplifiée, 1 vue expert
+    Language      langue : 0 celle de Windows, 1 français, 2 anglais
 
 Un réglage présent dans ces clés est appliqué à chaque démarrage et grisé
 dans la fenêtre Paramètres : l'utilisateur le voit mais ne peut plus le
