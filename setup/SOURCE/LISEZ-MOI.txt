@@ -1,0 +1,516 @@
+﻿PANIC — Arrêt et redémarrage d'urgence pour Windows 10 / 11
+============================================================
+© S.BAILLEUL + AI Claude Opus 5 — version Rust, 21 octobre 2026
+
+PANIC.exe est autonome : aucune installation, aucune dépendance, aucun droit
+administrateur. Posez-le où vous voulez (Bureau, clé USB…) et lancez-le.
+64 bits, environ 1,5 Mo (les quatre annonces vocales sont intégrées dedans).
+Écrit en Rust ; s'installe aussi proprement avec PANIC-1.6.0-setup.exe.
+
+
+LES TROIS BOUTONS
+-----------------
+· ARRÊT (rouge, socle jaune)
+    Extinction forcée immédiate.
+    ExitWindowsEx(EWX_POWEROFF | EWX_FORCE | EWX_FORCEIFHUNG), soit
+    l'équivalent de  shutdown /s /f /t 0.  Aucun compte à rebours, aucune
+    boîte « une application empêche l'arrêt » : tout est fermé d'office.
+
+· REDÉMARRER LE PC (bleu, socle acier)
+    Cycle complet d'arrêt/relance, équivalent de shutdown /r /f /t 0.
+    Il repart sur un noyau neuf et finalise les mises à jour Windows déjà
+    installées qui n'attendent plus qu'un redémarrage. Il ne télécharge
+    ni n'installe de nouvelles mises à jour : c'est le rôle de Windows
+    Update (voir plus bas).
+
+· SÉCURITÉ (vert, socle vert-de-gris)
+    L'équivalent de Ctrl+Alt+Suppr. Il porte la même protection que les
+    deux autres — glace ou capot — mais aucune annonce vocale, son action
+    ne détruisant rien.
+    Par défaut il ouvre un menu reprenant les entrées de l'écran de
+    sécurité Windows : verrouiller la session, gestionnaire des tâches,
+    changer d'utilisateur, fermer la session — et, sous un trait,
+    « Services Windows », qui ouvre la console des services (services.msc ;
+    la consulter ne demande aucun droit, démarrer ou arrêter un service
+    déclenche la demande d'élévation de Windows).
+    Le VRAI Ctrl+Alt+Suppr (bureau sécurisé) est réservé par Windows aux
+    applications signées, installées dans Program Files, avec la stratégie
+    « Disable or enable software Secure Attention Sequence » activée —
+    tout est détaillé dans l'Aide, rubrique « Le bouton vert ». La liste
+    « Bouton vert » des Paramètres permet aussi d'affecter directement une
+    seule action au bouton.
+
+Repli automatique sur shutdown.exe si l'appel système est refusé.
+Les données non enregistrées sont perdues avec le rouge et le bleu —
+c'est le principe.
+
+
+« PC REDÉMARRÉ DEPUIS : … »
+---------------------------
+La durée affichée est le temps écoulé depuis le dernier VRAI démarrage du
+noyau. Elle apparaît :
+  · en clair sous les boutons, en mode fenêtre ; ses couleurs suivent le
+    seuil du redémarrage d'entretien (5 jours par défaut) : vert sous la
+    moitié du seuil, orange à partir de la moitié, rouge seuil atteint ;
+  · en info-bulle au survol de n'importe quel bouton, dans les deux modes ;
+  · dans l'info-bulle de l'icône de la zone de notification (mode overlay).
+
+Pourquoi c'est utile : avec le démarrage rapide de Windows, éteindre puis
+rallumer le PC ne redémarre pas vraiment le noyau — le compteur continue de
+grimper et les mises à jour restent en attente. Voir « 6 jours » alors qu'on
+éteint son PC tous les soirs est exactement l'information qui manque
+d'habitude. Seul le bouton bleu remet ce compteur à zéro.
+
+
+MISES À JOUR WINDOWS — GUIDAGE EN DEUX ÉTAPES
+---------------------------------------------
+Quand Windows a des mises à jour pour le PC, PANIC guide l'utilisateur
+dans l'ordre où les choses se font. À chaque étape : pastille orange sur
+le bouton bleu, ligne d'état « ÉTAPE 1/2 » ou « ÉTAPE 2/2 », notification
+une fois près de l'horloge. UN CLIC SUR LA PASTILLE ORANGE interroge
+Windows Update sur-le-champ, puis ouvre la fenêtre qui dit quoi faire —
+ou confirme que le PC est à jour.
+
+ÉTAPE 1 — INSTALLER
+  Des mises à jour sont disponibles mais pas encore installées (par
+  exemple des correctifs de sécurité .NET). Un redémarrage NE LES
+  INSTALLE PAS. PANIC propose « Ouvrir Windows Update » : la page s'ouvre
+  et lance la recherche ; il reste à cliquer « Télécharger et installer »
+  (ou « Installer tout »). On peut continuer à travailler pendant ce temps.
+  La fenêtre numérote les mises à jour : en gras et en grand celles du
+  système Windows, avec leur nature (cumulative, sécurité), leur taille et
+  si elles sont déjà téléchargées ; puis, sous un double trait, les pilotes
+  (les facultatifs sont listés pour information).
+
+ÉTAPE 2 — REDÉMARRER
+  Les mises à jour sont installées et n'attendent plus qu'un redémarrage.
+  PANIC le voit dès la fin de l'installation (vérification toutes les
+  deux minutes pendant l'heure qui suit l'ouverture de Windows Update) et
+  propose « Redémarrer maintenant » : le bouton bleu finalise les mises à
+  jour. La fenêtre liste, numérotées, celles installées depuis le dernier
+  démarrage.
+
+Chaque proposition arrive deux minutes après la détection, jamais pendant
+qu'une protection est ouverte ; « Me le rappeler dans 1 heure / 4 heures »
+la reporte. Clavier : Entrée valide le bouton entouré d'orange, Tab passe
+au suivant, Échap reporte d'une heure. Les définitions antivirus (que
+Windows installe seul) et les aperçus sont ignorés ; les pilotes
+facultatifs sont listés mais, à eux seuls, n'alertent pas.
+Tant que la pastille est affichée, PANIC revérifie toutes les deux
+minutes : elle s'efface d'elle-même dès que Windows a terminé. Une mise à
+jour que l'historique de Windows Update montre déjà installée n'est plus
+comptée, même si le cache de Windows ne l'a pas encore rayée.
+
+Paramètres → « Mises à jour Windows » : ne rien signaler, pastille seule,
+ou guidage pas à pas (défaut). GPO : valeur UpdatePrompt.
+
+Détection en lecture seule, toutes les dix minutes et à chaque sortie de
+veille, sans droit administrateur ni accès réseau :
+  · Agent Windows Update : « redémarrage requis », et mises à jour
+    disponibles non installées (cache local, comme la page Windows Update) ;
+  · registre : RebootRequired, RebootPending, UpdateExeVolatile
+    (PackagesPending : affiché au diagnostic, à titre indicatif seulement,
+    car il reste souvent posé après le redémarrage).
+Clic droit → « Vérifier les mises à jour Windows » ouvre la fenêtre
+« État de Windows Update » : aussitôt avec le dernier relevé, puis mise à
+jour d'elle-même quand Windows Update a répondu. En tête, le verdict en
+couleur (vert : à jour ; orange : étape 1 ou 2 ; bleu clair : entretien ;
+gris : Windows Update n'a pas répondu). Deux présentations, au choix dans
+les Paramètres (rubrique « Mises à jour et entretien », « Vérification ») :
+  · VUE SIMPLIFIÉE (défaut) : quatre lignes à pastille de couleur (mises à
+    jour à installer, redémarrage requis, temps de fonctionnement / seuil,
+    version de Windows) et une phrase « tout est au vert » ou le signal
+    actif — pour l'utilisateur ;
+  · VUE EXPERT : trois cartes (mises à jour, redémarrage, entretien avec sa
+    jauge), le tableau des détails techniques (Agent Windows Update, titres
+    des mises à jour, registre signal par signal) et les réglages en
+    vigueur — pour le support.
+Boutons « Ouvrir Windows Update » et « Copier le diagnostic » (texte
+complet dans le presse-papiers, à coller dans un ticket ou un courriel).
+GPO : DiagView (0 simplifiée, 1 expert) ; ligne de commande :
+diagview=simple | expert.
+Clic droit → « Ouvrir Windows Update » ouvre directement la page.
+Un clic sur la pastille ouvre aussitôt la fenêtre avec le dernier relevé ;
+PANIC interroge Windows Update en même temps et l'actualise en direct
+(pied de fenêtre : « Vérification… »). S'il n'y a plus rien à faire, elle
+se ferme et confirme que le PC est à jour.
+
+
+REDÉMARRAGE D'ENTRETIEN
+-----------------------
+Pour le bien-être technique du PC, PANIC conseille un redémarrage quand le
+poste fonctionne depuis trop longtemps sans en avoir eu, même sans mise à
+jour en attente. Microsoft recommande de redémarrer un PC Windows au moins
+une fois par semaine ; le seuil par défaut de PANIC est de 5 JOURS.
+
+Un redémarrage :
+  1. libère la mémoire et « relance Windows à neuf » — c'est une image :
+     vos documents, fichiers et réglages sont conservés ;
+  2. redémarre les applications, services et pilotes qui se dégradent avec
+     le temps ;
+  3. termine les installations qui attendent un redémarrage.
+
+Seuil atteint : pastille BLEU CLAIR à flèche circulaire sur le bouton bleu,
+ligne d'état « ENTRETIEN », notification une fois. Deux minutes plus tard,
+la fenêtre « Redémarrage d'entretien » propose « Redémarrer maintenant »,
+« Me le rappeler dans 1 heure » ou « dans 4 heures ». Le contour orange du
+clavier est sur « 1 heure » : Entrée ou Échap ne redémarrent jamais le PC
+par erreur. Un clic sur la pastille rouvre la fenêtre.
+
+Les mises à jour passent en premier : tant qu'une étape de mise à jour est
+affichée, l'entretien attend (le redémarrage de l'étape 2 le règle du même
+coup). Jamais pendant qu'une protection est ouverte. Tout s'efface au
+redémarrage. Éteindre puis rallumer ne compte pas (démarrage rapide).
+
+Réglage : Paramètres, rubrique « Mises à jour et entretien » →
+« Conseiller un redémarrage après »,
+en heures (4 à 72) ou en jours (1 à 60) ; case décochée = jamais.
+GPO : RestartAfterHours (heures ; 120 = 5 jours ; 0 = désactivé).
+Ligne de commande : restartafter=5j | 36h | 0.
+
+
+PRINCIPE D'UTILISATION
+----------------------
+1. Une protection recouvre les boutons rouge et bleu. Cliquez dessus : le
+   bouton est ARMÉ (un seul à la fois) et l'annonce vocale est jouée.
+2. Cliquez sur le champignon : l'action part (l'annonce est coupée).
+3. Sans action, la protection se remet en place : au bout de 6 secondes,
+   ou de la durée de l'annonce + 2 secondes si celle-ci est plus longue.
+   Un décompte l'indique (barre en mode fenêtre, anneau en overlay).
+
+
+LES DEUX PROTECTIONS  (Paramètres -> Protection)
+------------------------------------------------
+· CAPOT DE SÉCURITÉ
+    Un couvercle articulé qu'on soulève d'un clic, et qui se rabat seul.
+
+· GLACE DE SÉCURITÉ
+    Une vitre sérigraphiée « BRISER LA GLACE » dans son cadre métallique à
+    vis. Le clic la fait voler en éclats depuis le point exact où vous avez
+    appuyé — treize éclats qui partent en étoile, tournent et retombent.
+    Elle se reforme d'elle-même à la fin du décompte.
+
+· AUCUNE
+    Un seul clic sur le champignon déclenche l'action.
+
+Les trois boutons sont protégés de la même façon. Décocher « Protéger
+aussi le bouton vert » libère le vert seul — un clic suffit alors pour
+lui, les deux autres restant protégés.
+
+
+ANNONCES VOCALES
+----------------
+Chaque bouton a sa propre annonce, jouée à l'ouverture de son capot :
+  · capot rouge  → message « arrêt »
+  · capot bleu   → message « redémarrage »
+
+Dans Paramètres → Boutons, sécurité et voix :
+  · « Annonce vocale à l'ouverture du capot » active ou coupe le son ;
+  · « Voix : Femme / Homme » choisit le jeu d'enregistrements ;
+  · le bouton « Écouter » fait entendre la voix sélectionnée sans rien
+    déclencher.
+
+Les quatre enregistrements sont intégrés dans PANIC.exe (WAV PCM 22 050 Hz
+mono, ressources internes) et joués directement depuis la mémoire : aucun
+fichier son à côté de l'exe, aucun codec à installer, rien à écrire sur le
+disque.
+
+Clavier (mode fenêtre) :  Espace / Entrée = armer puis déclencher
+                          Flèches / Tab = choisir le bouton
+                          Échap = quitter (si « Quitter » n'est pas protégé)
+
+
+LES TROIS MODES D'AFFICHAGE
+---------------------------
+Paramètres → Affichage (roue dentée en haut à droite, ou clic droit sur
+l'overlay, ou icône de la zone de notification).
+
+· FENÊTRE COMPLÈTE
+    Les deux boutons, l'état, le compteur de démarrage.
+
+· OVERLAY : boutons flottants (par défaut)
+    Juste les boutons, sans cadre ni barre de titre, posés par-dessus toutes
+    les applications. Les zones vides sont réellement transparentes : les
+    clics à côté des boutons passent à la fenêtre du dessous.
+      - clic gauche  : soulever le capot, puis déclencher
+      - glisser      : déplacer (la position est mémorisée)
+      - clic droit   : menu (Paramètres, Verrouiller la position,
+                       Mode fenêtre, Quitter)
+      - icône dans la zone de notification : même menu, utile pour quitter
+        sans toucher aux boutons
+    Huit tailles sur une vraie échelle : 25 %, 50 %, 75 % pour les
+    portables et les petits écrans, 100 % (taille normale), puis 125 %,
+    160 %, 200 % et 250 % pour les grands écrans et l'usage tactile.
+    La mise à l'échelle de Windows s'applique en plus.
+
+    ANCRAGE EN HAUT D'ÉCRAN
+    Amenez les boutons contre le bord haut : ils se replient en un fin
+    liseré de quelques pixels (rouge par défaut), à bord inférieur biseauté et poignée
+    centrale, qui ne mange plus rien de l'espace de travail. Gardez la
+    souris sur ce liseré : après un court délai (400 ms par défaut,
+    réglable de 0 à 10 000 ms dans les Paramètres, case « délai »), les
+    boutons redescendent. Un simple passage de la souris en haut de
+    l'écran ne les fait donc pas surgir ; un clic les sort aussitôt ;
+    ils se replient seuls une seconde après que la souris s'en éloigne, et
+    restent sortis tant qu'un capot est ouvert. Ramenez-les plus bas pour
+    revenir au mode flottant classique. Réglable aussi par la case
+    « Replier les boutons en liseré » (Paramètres, rubrique « Liseré en
+    haut de l'écran »).
+
+    COULEUR ET ANIMATION DU LISERÉ
+    Paramètres → rubrique « Liseré en haut de l'écran » : un clic sur la
+    pastille « Couleur » ouvre le sélecteur de couleurs de Windows ; la
+    « seconde couleur » sert à l'animation. Animation : couleur fixe,
+    dégradé animé de gauche à droite, ou de droite à gauche — une vague
+    douce de la seconde couleur traverse le liseré environ toutes les deux
+    secondes et demie. L'aperçu montre le résultat avant validation.
+    GPO : StripColor, StripColor2 (0xRRGGBB), StripAnim (0, 1, 2).
+    Ligne de commande : stripcolor=#1F6FD6 (ou rouge, orange, jaune, vert,
+    bleu, cyan, violet, rose, gris, noir, blanc), stripcolor2=...,
+    stripanim=off | ltr | rtl.
+    À chaque lancement, les boutons s'affichent en entier pendant trois
+    secondes avant de se replier, pour qu'on repère où ils sont.
+
+    SI VOUS NE RETROUVEZ PLUS LES BOUTONS
+    Double-cliquez sur l'icône PANIC près de l'horloge : ils reviennent au
+    centre du haut de l'écran principal. Même chose par clic droit sur
+    cette icône → « Replacer les boutons au centre ». L'outil vérifie
+    aussi, à chaque démarrage et à chaque changement d'écran, que la
+    position enregistrée tombe sur un moniteur réellement branché.
+
+· DIRECT : pas d'interface du tout
+    Lancer PANIC.exe éteint le PC immédiatement. L'icône devient elle-même
+    le bouton : un double-clic et c'est fini.
+    Pour revenir aux réglages : maintenez Maj (Shift) pendant le lancement,
+    ou lancez  PANIC.exe --settings
+
+
+AUTRES RÉGLAGES
+---------------
+· Boutons affichés
+    Chaque bouton a sa vignette dans les Paramètres, avec sa case
+    « Afficher » : on masque celui qu'on veut. Cliquer
+    la vignette coche ou décoche la case. Au moins un bouton reste
+    affiché ; la fenêtre et l'overlay se redimensionnent en conséquence.
+
+· Verrouiller la position
+    Les boutons flottants ne peuvent plus être déplacés par mégarde. Se
+    règle aussi d'un clic droit sur l'overlay.
+
+· Protéger « Quitter »  (coché par défaut)
+    L'entrée « Quitter » du menu contextuel et de l'icône de notification
+    est grisée : impossible de fermer l'outil sur un clic droit malheureux.
+    Pour quitter réellement : Paramètres → décochez la protection → OK →
+    clic droit → Quitter.
+
+· Lancer PANIC au démarrage de Windows
+    Inscrit le chemin de l'exécutable dans
+    HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run
+    sous le nom « PANIC ». Aucun droit administrateur, session courante
+    uniquement. Si vous déplacez PANIC.exe ensuite, décochez puis recochez.
+    Deux autres méthodes (dossier shell:startup, Planificateur de tâches)
+    sont détaillées dans l'Aide.
+
+· Fenêtre toujours au premier plan
+    Concerne le mode fenêtre ; l'overlay est toujours au-dessus.
+
+· Bouton « Aide… »
+    En bas à gauche des Paramètres, et dans le menu contextuel de
+    l'overlay : mode d'emploi complet et illustré. Les boutons, le capot,
+    la glace et ses éclats, le décompte, le menu vert, la fenêtre complète,
+    l'overlay, le liseré, la zone de notification, le menu contextuel et
+    l'échelle des tailles y sont dessinés par le moteur même de PANIC ;
+    l'illustration d'ouverture est animée. La fenêtre se redimensionne,
+    défile à la molette ou au clavier et se ferme par Échap.
+
+· Fenêtre Paramètres
+    Elle s'adapte à l'écran : mise à l'échelle automatique si la résolution
+    est basse, barre de défilement si nécessaire, et reconstruction propre
+    lorsqu'on la déplace sur un écran de définition différente.
+
+Les réglages sont enregistrés dans HKEY_CURRENT_USER\Software\PanicButton
+(aucun fichier créé à côté de l'exe).
+
+
+LIGNE DE COMMANDE
+-----------------
+PANIC.exe              lance selon les réglages enregistrés
+PANIC.exe --now        arrêt immédiat, quel que soit le réglage
+PANIC.exe --reboot     redémarrage immédiat (finalise les mises à jour installées)
+PANIC.exe --settings   ouvre l'interface et les paramètres
+PANIC.exe --overlay    force le mode overlay pour ce lancement
+PANIC.exe --window     force le mode fenêtre pour ce lancement
+
+(--now et --reboot ne jouent aucune annonce : action immédiate.)
+PANIC.exe --help       ouvre l'aide
+PANIC.exe --log        journal de diagnostic dans %TEMP%\PANIC.log
+
+
+SI PANIC SE FERME TOUT SEUL
+---------------------------
+Un exécutable qui disparaît en silence après quelques secondes, sans boîte
+d'erreur, a presque toujours une cause extérieure au programme. Vérifiez
+dans cet ordre, ça prend trois minutes :
+
+1. LE FICHIER EST-IL TOUJOURS LÀ ?
+   Après la fermeture, regardez si PANIC.exe existe encore à son
+   emplacement. S'il a disparu, c'est l'antivirus qui l'a mis en
+   quarantaine : Defender laisse démarrer le processus, l'analyse, puis le
+   supprime quelques secondes plus tard. C'est la cause n°1.
+
+2. L'HISTORIQUE DE PROTECTION
+   Sécurité Windows → Protection contre les virus et menaces →
+   Historique de protection. Une entrée « PANIC.exe » confirme le
+   diagnostic. Cliquez dessus → Actions → Autoriser sur l'appareil.
+   Attention : chaque nouvelle version a une empreinte différente et doit
+   être autorisée à nouveau. Voir LIRE-DABORD-antivirus.txt.
+
+3. LE JOURNAL DE PANIC
+   Lancez  PANIC.exe --log  puis ouvrez %TEMP%\PANIC.log après la
+   fermeture (touche Windows + R, tapez %TEMP%, Entrée).
+   · Le journal se termine par « sortie normale de la boucle de messages »
+     ou par une ligne WM_DESTROY -> quelque chose a demandé la fermeture.
+   · Le journal s'arrête net au milieu -> le processus a été tué de
+     l'extérieur (antivirus, stratégie de sécurité).
+   · Une ligne PLANTAGE -> erreur interne : transmettez-moi le code et
+     l'adresse, une boîte de dialogue les affiche aussi.
+
+4. L'OBSERVATEUR D'ÉVÉNEMENTS
+   Windows + R, tapez eventvwr, Entrée. Journaux Windows → Application.
+   Cherchez à l'heure de la fermeture : une source « Windows Defender »
+   (événement 1116 ou 1117) confirme la quarantaine ; une « Erreur
+   d'application » (événement 1000) indiquerait un plantage réel.
+
+Un plantage interne n'est jamais silencieux : PANIC affiche une boîte
+avec le message d'erreur, et l'écrit dans le journal.
+
+LE LISERÉ OU LES BOUTONS FLOTTANTS ONT DISPARU, L'ICÔNE EST TOUJOURS LÀ
+Windows a déplacé, masqué ou recouvert leur fenêtre : écran mis en veille,
+débranché ou rebranché, bureau à distance, changement de résolution ou de
+mise à l'échelle, autre application « toujours au premier plan ». Depuis
+la version 1.5.1, un gardien le détecte toutes les deux secondes et remet
+les boutons en place (sauf devant une application en plein écran : vidéo,
+présentation, jeu). Avec  PANIC.exe --log , chaque correction est notée :
+« gardien : fenetre deplacee par Windows… », « … masquee… »,
+« … premier plan perdu… » ou « … recouverts par une autre fenetre… ».
+En dépannage, un double-clic sur l'icône près de l'horloge ramène toujours
+les boutons au centre.
+
+
+DÉPLOIEMENT EN ENTREPRISE (GPO)
+-------------------------------
+Tous les réglages de la fenêtre Paramètres sont pilotables en ligne de
+commande, pour un script d'ouverture de session ou un déploiement logiciel :
+
+    PANIC.exe --config clé=valeur [clé=valeur ...]
+
+La commande écrit les réglages et rend la main immédiatement, sans afficher
+d'interface. Code de retour 0 si tout est accepté, 2 si une clé ou une
+valeur est inconnue. Ajoutez --run pour enchaîner sur le lancement normal.
+
+    mode        = window | overlay | direct
+    size        = 25% | 50% | 75% | 100% | 125% | 160% | 200% | 250%
+                  (anciens noms minuscule…grand toujours acceptés)
+    shutdown    = 0 | 1     afficher le bouton rouge ARRÊT
+    reboot      = 0 | 1     afficher le bouton bleu REDÉMARRER
+    security    = 0 | 1     afficher le bouton vert SÉCURITÉ
+    green       = menu | sas | lock | taskmgr | switch | logoff | services
+    cover       = 0 | 1     protection posée sur les boutons
+    guard       = none | cover | glass    type de protection
+    guardgreen  = 0 | 1     protéger aussi le bouton vert
+    protect     = 0 | 1     « Quitter » grisé dans le menu
+    lock        = 0 | 1     position verrouillée
+    dock        = 0 | 1     repli en liseré sur le bord haut
+    dockdelay   = 0 à 10000 délai de survol du liseré, en ms (400)
+    topmost     = 0 | 1     fenêtre toujours au premier plan
+    sound       = 0 | 1     annonce vocale
+    voice       = femme | homme
+    autostart   = 0 | 1     lancement à l'ouverture de session
+    updates     = off | badge | prompt   mises à jour Windows (guidage)
+    restartafter = 5j | 36h | 0   redémarrage d'entretien (0 = jamais)
+    stripcolor  = #RRGGBB | rouge | bleu | ...   couleur du liseré
+    stripcolor2 = #RRGGBB | ...   seconde couleur de l'animation
+    stripanim   = off | ltr | rtl   animation du liseré
+    diagview    = simple | expert   fenêtre de vérification des mises à jour
+    x, y        = position de l'overlay, en pixels
+
+Les booléens acceptent aussi on/off, oui/non, true/false. Alias français
+des clés : taille, arret, redemarrer, capot, protection, verrou, ancrage,
+premierplan, son, voix, demarrage.
+
+Exemple de script d'ouverture de session :
+
+    PANIC.exe --config mode=overlay dock=1 size=petit shutdown=0 ^
+                       reboot=1 voice=homme protect=1 lock=1 autostart=1
+
+Pour le support :
+
+    PANIC.exe --show-config   affiche la configuration effective
+    PANIC.exe --reset         efface tous les réglages de l'utilisateur
+
+
+RÉGLAGES IMPOSÉS PAR STRATÉGIE
+------------------------------
+Pour verrouiller un réglage sur tout un parc, déposez les valeurs sous
+l'une de ces clés (préférences de stratégie de groupe → Registre) :
+
+    HKLM\SOFTWARE\Policies\PanicButton      (machine, prioritaire)
+    HKCU\SOFTWARE\Policies\PanicButton      (utilisateur)
+
+Valeurs, toutes de type REG_DWORD :
+    UiMode        0 fenêtre, 1 overlay, 2 direct
+    BtnSize5      0 = 100 %, 1 = 125 %, 2 = 160 %, 3 = 200 %, 4 = 250 %,
+                  5 = 25 %, 6 = 50 %, 7 = 75 %
+    ShowOff       bouton rouge ARRÊT
+    ShowReboot    bouton bleu REDÉMARRER
+    ShowSas       bouton vert SÉCURITÉ
+    GreenAction   0 menu, 1 SAS, 2 verrou, 3 tâches, 4 utilisateur,
+                  5 déconnexion, 6 services Windows
+    SafetyCover   protection posée (0 = aucune)
+    GuardType     0 aucune, 1 capot, 2 glace
+    GuardGreen    protéger aussi le bouton vert (1 par défaut ;
+                  côté réglages utilisateur la valeur se nomme GuardGreen2)
+    ProtectQuit   protection de « Quitter »
+    LockPos       position verrouillée
+    DockTop       repli en liseré haut d'écran
+    DockDelay     délai de survol du liseré, en ms (0 à 10000)
+    TopMost       fenêtre au premier plan
+    Voice         annonce vocale
+    VoiceSex      0 femme, 1 homme
+    AutoStart     verrouille la case de démarrage automatique
+    UpdatePrompt  mises à jour Windows : 0 rien, 1 pastille,
+                  2 pastille et guidage pas à pas (défaut)
+    RestartAfterHours  redémarrage d'entretien conseillé après N heures
+                  (120 = 5 jours, défaut ; 0 = désactivé ; 4 à 1440)
+    StripColor    couleur du liseré, 0xRRGGBB (défaut 0xE02820)
+    StripColor2   seconde couleur de l'animation (défaut 0xFFA020)
+    StripAnim     0 fixe, 1 de gauche à droite, 2 de droite à gauche
+    DiagView      fenêtre de vérification : 0 vue simplifiée, 1 vue expert
+
+Un réglage présent dans ces clés est appliqué à chaque démarrage et grisé
+dans la fenêtre Paramètres : l'utilisateur le voit mais ne peut plus le
+changer, et un bandeau le lui signale. Le menu contextuel respecte lui
+aussi ces verrous. Les réglages absents de la stratégie restent librement
+modifiables et sont conservés dans HKCU\Software\PanicButton.
+
+
+RACCOURCI CLAVIER GLOBAL
+------------------------
+Windows sait le faire nativement : clic droit sur un raccourci vers
+PANIC.exe (menu Démarrer ou Bureau) → Propriétés → champ « Touche de
+raccourci » → tapez par ex. Ctrl+Alt+Maj+P. Ajoutez  --now  ou  --reboot
+à la cible du raccourci pour déclencher sans passer par l'interface.
+
+
+REMARQUES
+---------
+· L'exe n'est pas signé numériquement : au premier lancement, Windows peut
+  afficher « Windows a protégé votre ordinateur » (SmartScreen).
+  Cliquez sur « Informations complémentaires » puis « Exécuter quand même ».
+· Le privilège d'arrêt appartient par défaut à tout utilisateur interactif.
+  Sur un poste géré par une entreprise, une stratégie de groupe peut le
+  refuser : PANIC affiche alors un message d'erreur explicite.
+· Interface entièrement vectorielle : nette sur écran HiDPI, à toutes les
+  tailles d'overlay.
+· L'icône (bouton coup-de-poing sur socle jaune) est intégrée en 9 tailles,
+  de 16 à 256 px.
