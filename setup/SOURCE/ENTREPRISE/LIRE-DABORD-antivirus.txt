@@ -1,0 +1,128 @@
+﻿PANIC — que faire si l'antivirus râle
+=====================================
+
+Aucune compétence en développement n'est nécessaire. Suivez l'ordre.
+
+
+ÉTAPE 1 — IDENTIFIER LE MESSAGE (2 minutes)
+-------------------------------------------
+Deux messages très différents se ressemblent.
+
+A) « Windows a protégé votre ordinateur », bandeau bleu, bouton
+   « Informations complémentaires ».
+   -> C'est SmartScreen, un avertissement de RÉPUTATION, pas une détection
+      de virus. Il apparaît pour tout programme récent et non signé, même
+      parfaitement sain. Cliquez « Informations complémentaires » puis
+      « Exécuter quand même ». Une seule fois par poste.
+   -> Si c'est votre seul problème : il n'y a rien d'autre à faire.
+      Passez éventuellement à l'étape 4 pour le confort du parc.
+
+B) Une fenêtre rouge de Sécurité Windows annonçant une MENACE avec un nom
+   (Trojan:Win32/Wacatac, Program:Win32/Wacapew, Sabsik, Zpevdo…), et le
+   fichier est mis en quarantaine.
+   -> Là c'est le moteur heuristique de Defender. Continuez à l'étape 2.
+   Notez le nom exact de la détection, il est utile.
+
+
+ÉTAPE 2 — OBTENIR UN AVIS INDÉPENDANT (5 minutes)
+--------------------------------------------------
+Déposez PANIC.exe sur  https://www.virustotal.com  (gratuit, sans compte).
+Vous obtenez l'avis d'une soixantaine de moteurs.
+
+Comment lire le résultat :
+  · 0 à 5 détections, uniquement des noms génériques du type « ML »,
+    « Heur », « Generic », « Unsafe », « Wacatac » -> faux positif typique
+    d'un programme récent et non signé.
+  · Une détection nommée précise et partagée par les grands moteurs
+    (Kaspersky, ESET, Bitdefender, Microsoft) -> ne l'ignorez pas,
+    revenez vers moi.
+
+Comparez aussi l'empreinte du fichier avec celle indiquée dans SHA256.txt
+(clic droit sur le fichier n'affiche pas le hachage : utilisez
+   certutil -hashfile PANIC.exe SHA256
+dans une invite de commandes).
+
+
+ÉTAPE 3 — SIGNALER LE FAUX POSITIF À MICROSOFT (5 minutes, gratuit)
+--------------------------------------------------------------------
+C'est LA bonne action, et la seule qui règle le problème pour tout le
+monde, définitivement, sans rien installer.
+
+  1. Allez sur  https://www.microsoft.com/wdsi/filesubmission
+  2. Connectez-vous (un compte Microsoft gratuit suffit ; si vous avez un
+     compte professionnel Microsoft 365, utilisez-le, la demande est
+     traitée en priorité).
+  3. Type de soumission : « Microsoft Defender Antivirus ».
+  4. Déposez PANIC.exe, cochez « Je pense que ce fichier a été détecté à
+     tort » (faux positif).
+  5. Dans la zone de commentaire, copiez ceci :
+
+        Utilitaire interne d'arrêt et de redémarrage Windows, développé
+        en interne et déployé sur notre parc. Il appelle ExitWindowsEx
+        avec le privilège SeShutdownPrivilege : c'est sa fonction. Aucune
+        connexion réseau, aucune écriture de fichier, aucune élévation.
+        Code source complet disponible sur demande.
+
+  6. Réponse en général sous 24 à 72 h. Une fois la détection retirée par
+     Microsoft, la mise à jour de signatures se propage à tout le parc.
+
+Suivi de la demande : https://www.microsoft.com/wdsi/submissionhistory
+
+
+ÉTAPE 4 — AUTORISER L'OUTIL SUR LE PARC (la voie normale en entreprise)
+------------------------------------------------------------------------
+Tout parc a des outils internes ; les autoriser est une opération de
+routine, pas un contournement. Elle relève de la personne responsable de
+la sécurité du parc — si ce n'est pas vous, c'est elle qui décide.
+
+Double-cliquez  Deployer-PANIC.cmd  (et non le .ps1 : Windows ouvrirait
+celui-ci dans le Bloc-notes). Il vérifie l'empreinte du fichier, demande
+l'élévation, puis propose l'exclusion Defender — pour le fichier seul, ou
+pour son dossier si vous installez PANIC dans un emplacement réservé aux
+administrateurs comme C:\Program Files\PANIC.
+
+Pour tout le parc, par stratégie de groupe :
+  Configuration ordinateur -> Modèles d'administration -> Composants
+  Windows -> Antivirus Microsoft Defender -> Exclusions -> « Exclusions
+  de chemin d'accès »
+  Valeur : le chemin complet de PANIC.exe (pas le dossier entier).
+
+À privilégier : une exclusion visant LE FICHIER, jamais un dossier
+générique comme C:\ ou le profil utilisateur.
+
+
+ÉTAPE 5 — SIGNER, SANS ACHETER DE CERTIFICAT (optionnel, 10 minutes)
+----------------------------------------------------------------------
+Vous n'avez pas de PKI ? Deux possibilités.
+
+a) Votre domaine Active Directory a peut-être déjà une autorité de
+   certification (rôle ADCS) avec un modèle « Signature de code ».
+   Demandez à qui gère l'AD : c'est gratuit et déjà approuvé par les
+   postes du domaine.
+
+b) Sinon, un certificat auto-signé suffit EN INTERNE. Double-cliquez
+   Signer-PANIC.cmd (et non le .ps1) : il crée le certificat, signe
+   PANIC.exe, approuve le certificat sur ce poste et exporte
+   PANIC-signature.cer à déployer par GPO dans « Éditeurs approuvés ».
+
+   Où voir le résultat : clic droit sur PANIC.exe -> Propriétés. Un
+   onglet « Signatures numériques » est apparu. C'est le seul signe
+   visible — une signature ne change ni l'apparence ni le comportement
+   du programme.
+
+   Ce que ça apporte : l'exécutable a une identité stable et vérifiable,
+   vous pouvez l'autoriser dans AppLocker ou WDAC par éditeur plutôt que
+   par empreinte (plus besoin de tout refaire à chaque nouvelle version),
+   et les postes du domaine cessent de le traiter comme un inconnu.
+
+   Ce que ça n'apporte PAS : la réputation SmartScreen hors du domaine,
+   ni l'immunité aux heuristiques. Seul un certificat commercial
+   (200-400 €/an, OV ou EV) construit une réputation publique.
+
+
+ET SI JE NE VEUX RIEN FAIRE DE TOUT ÇA ?
+-----------------------------------------
+Faites l'étape 1, puis l'étape 3, et attendez. Dans l'immense majorité des
+cas, Microsoft retire la détection et le sujet est clos.
+
+(c) S.BAILLEUL + AI Claude Opus 5 — 21 octobre 2026

@@ -1,0 +1,50 @@
+﻿Les deux scripts de ce dossier
+==============================
+
+IMPORTANT : ne double-cliquez PAS les fichiers .ps1 — Windows les ouvre
+dans le Bloc-notes au lieu de les exécuter. Double-cliquez les fichiers
+.cmd, qui portent le même nom.
+
+
+Signer-PANIC.cmd
+----------------
+Crée un certificat de signature de code auto-signé, signe PANIC.exe avec,
+approuve le certificat sur ce poste, et exporte PANIC-signature.cer pour
+le déploiement par stratégie de groupe.
+
+Windows demandera une autorisation administrateur : c'est nécessaire pour
+inscrire le certificat dans les magasins de l'ordinateur.
+
+CE QUE VOUS VERREZ : la fenêtre déroule quatre étapes puis attend que vous
+appuyiez sur Entrée. Le résultat visible se trouve ensuite dans les
+propriétés du fichier : clic droit sur PANIC.exe → Propriétés → un onglet
+« Signatures numériques » est apparu. C'est tout : une signature ne change
+rien à l'apparence ni au fonctionnement du programme.
+
+À SAVOIR : signer modifie le fichier, donc son empreinte SHA-256. Si vous
+aviez autorisé l'ancienne empreinte auprès de l'antivirus, refaites-le.
+
+
+Deployer-PANIC.cmd
+------------------
+Vérifie l'empreinte de PANIC.exe puis propose d'ajouter une exclusion
+Microsoft Defender, au choix pour le fichier seul ou pour son dossier.
+Rien n'est modifié sans votre confirmation explicite.
+
+Demande également l'élévation administrateur.
+
+Si Defender est piloté par une stratégie de groupe, l'exclusion locale
+sera refusée : elle doit alors être posée par la GPO.
+
+
+SI RIEN NE SE PASSE
+-------------------
+· Vous avez double-cliqué un .ps1 : utilisez le .cmd du même nom.
+· La fenêtre s'ouvre et se referme aussitôt : lancez le .cmd depuis une
+  invite de commandes pour lire le message, ou dites-le-moi.
+· « L'exécution de scripts est désactivée sur ce système » : les .cmd
+  contournent déjà ce point (-ExecutionPolicy Bypass) ; si le message
+  persiste, la stratégie d'exécution est imposée par GPO et il faut
+  passer par votre équipe.
+
+(c) S.BAILLEUL + AI Claude Opus 5 — 18 août 2026
