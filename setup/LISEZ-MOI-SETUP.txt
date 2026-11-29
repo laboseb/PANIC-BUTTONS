@@ -12,7 +12,7 @@ Setup seul, à partir du SOURCE\PANIC.exe présent : Construire-SETUP.cmd.
 Il localise ISCC.exe (PATH, registre, Program Files, profil utilisateur),
 compile, et laisse le résultat dans :
 
-        Sortie\PANIC-1.6.0-setup.exe
+        Sortie\PANIC-1.6.0B-setup.exe
 
 Inno Setup 6.3 ou plus récent est requis (directive x64compatible). Le script
 compile aussi avec la branche 7. Il a été vérifié avec Inno Setup 6.3.1 et 6.7.3 :
@@ -32,6 +32,10 @@ modifiez (Bloc-notes : Enregistrer sous → Codage « UTF-8 avec BOM »).
         LISEZ-MOI.txt           documentation utilisateur
         PANIC-Mode-d-emploi.pdf mode d'emploi illustré (raccourci dans le
                                 menu Démarrer\PANIC)
+        PANIC-User-Guide.pdf    le même en anglais (raccourci si le setup
+                                est installé en anglais)
+        README.txt              documentation en anglais
+        LICENSE.txt             licence GNU GPL v3
         ENTREPRISE\             kit de déploiement (signature, antivirus)
     IMAGES\                     logo de l'assistant : assistant-*.bmp (pages
                                 Bienvenue et Fin) et logo-*.bmp (en-tête des
@@ -44,7 +48,7 @@ modifiez (Bloc-notes : Enregistrer sous → Codage « UTF-8 avec BOM »).
                                 dans l'image : à chaque nouvelle version,
                                 refaites-les avec generer-images.py
                                 (Python + Pillow) :
-                                  py generer-images.py ..\SOURCE\panic.ico . 1.6.0
+                                  py generer-images.py ..\SOURCE\panic.ico . 1.6.0B
     Sortie\                     créé à la compilation
 
 
@@ -55,10 +59,10 @@ MODE D'INSTALLATION — choisi par l'utilisateur au lancement
       - Moi uniquement         → sans élévation, %LocalAppData%\Programs\PANIC
 
     En silencieux (GPO, SCCM, Intune) :
-      PANIC-1.6.0-setup.exe /ALLUSERS     /VERYSILENT /NORESTART
-      PANIC-1.6.0-setup.exe /CURRENTUSER  /VERYSILENT /NORESTART
+      PANIC-1.6.0B-setup.exe /ALLUSERS     /VERYSILENT /NORESTART
+      PANIC-1.6.0B-setup.exe /CURRENTUSER  /VERYSILENT /NORESTART
     Options de tâches en silencieux, par exemple :
-      PANIC-1.6.0-setup.exe /ALLUSERS /VERYSILENT /TASKS="autostart"
+      PANIC-1.6.0B-setup.exe /ALLUSERS /VERYSILENT /TASKS="autostart"
 
 RACCOURCIS (menu Démarrer\PANIC)
     PANIC, PANIC — Paramètres, Documentation, Mode d'emploi illustré (PDF),

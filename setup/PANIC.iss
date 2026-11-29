@@ -21,7 +21,7 @@
 ; =====================================================================
 
 #define MyAppName        "PANIC"
-#define MyAppVersion     "1.6.0"
+#define MyAppVersion     "1.6.0B"
 #define MyAppPublisher   "S. BAILLEUL"
 #define MyAppExeName     "PANIC.exe"
 
@@ -43,11 +43,11 @@ AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppCopyright=(c) S. BAILLEUL 2026 - usage libre
-VersionInfoVersion=1.6.0.0
+VersionInfoVersion=1.6.0.2
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoProductName={#MyAppName}
-VersionInfoDescription=Installation de PANIC - bouton d'arret d'urgence
-VersionInfoCopyright=(c) S. BAILLEUL 2026 - usage libre
+VersionInfoDescription=PANIC setup - emergency shutdown / restart buttons (FR/EN)
+VersionInfoCopyright=(c) S. BAILLEUL 2026 - GNU GPL v3 or later
 
 ; --- emplacement ------------------------------------------------------
 ; {autopf} = C:\Program Files                 en mode administrateur
@@ -112,13 +112,17 @@ fr.DelSettings=Voulez-vous également supprimer les paramètres de PANIC enregis
 fr.KitLink=Kit de déploiement en entreprise
 fr.ReadmeLink=Documentation PANIC
 fr.GuideLink=Mode d'emploi illustré (PDF)
+fr.SettingsLink=Paramètres de PANIC
+fr.LicenseLink=Licence GNU GPL v3
 en.OptGroup=Additional options:
 en.OptAutostart=Start PANIC when Windows starts
 en.OptSas=Enable the system policy required by the GREEN button (real Ctrl+Alt+Del)
 en.DelSettings=Do you also want to remove the PANIC settings stored for your Windows account?%n%n(Answer No if you intend to reinstall PANIC.)
 en.KitLink=Enterprise deployment kit
 en.ReadmeLink=PANIC documentation
-en.GuideLink=Illustrated user guide (PDF, French)
+en.GuideLink=Illustrated user guide (PDF)
+en.SettingsLink=PANIC settings
+en.LicenseLink=GNU GPL v3 licence
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -127,18 +131,32 @@ Name: "sasgen";      Description: "{cm:OptSas}"; GroupDescription: "{cm:OptGroup
 
 [Files]
 Source: "{#SrcDir}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SrcDir}\LISEZ-MOI.txt";   DestDir: "{app}"; Flags: ignoreversion isreadme skipifsourcedoesntexist
+Source: "{#SrcDir}\LISEZ-MOI.txt";   DestDir: "{app}"; Flags: ignoreversion isreadme skipifsourcedoesntexist; Languages: fr
+Source: "{#SrcDir}\LISEZ-MOI.txt";   DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist; Languages: en
+Source: "{#SrcDir}\README.txt";      DestDir: "{app}"; Flags: ignoreversion isreadme skipifsourcedoesntexist; Languages: en
+Source: "{#SrcDir}\README.txt";      DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist; Languages: fr
 Source: "{#SrcDir}\PANIC-Mode-d-emploi.pdf"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "{#SrcDir}\PANIC-User-Guide.pdf"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "{#SrcDir}\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#SrcDir}\ENTREPRISE\*";    DestDir: "{app}\ENTREPRISE"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{group}\Paramètres de {#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--settings"
+Name: "{group}\{cm:SettingsLink}"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--settings"
 #if FileExists(SrcPath + "\LISEZ-MOI.txt")
-Name: "{group}\{cm:ReadmeLink}"; Filename: "{app}\LISEZ-MOI.txt"
+Name: "{group}\{cm:ReadmeLink}"; Filename: "{app}\LISEZ-MOI.txt"; Languages: fr
+#endif
+#if FileExists(SrcPath + "\README.txt")
+Name: "{group}\{cm:ReadmeLink}"; Filename: "{app}\README.txt"; Languages: en
 #endif
 #if FileExists(SrcPath + "\PANIC-Mode-d-emploi.pdf")
-Name: "{group}\{cm:GuideLink}"; Filename: "{app}\PANIC-Mode-d-emploi.pdf"
+Name: "{group}\{cm:GuideLink}"; Filename: "{app}\PANIC-Mode-d-emploi.pdf"; Languages: fr
+#endif
+#if FileExists(SrcPath + "\PANIC-User-Guide.pdf")
+Name: "{group}\{cm:GuideLink}"; Filename: "{app}\PANIC-User-Guide.pdf"; Languages: en
+#endif
+#if FileExists(SrcPath + "\LICENSE.txt")
+Name: "{group}\{cm:LicenseLink}"; Filename: "{app}\LICENSE.txt"
 #endif
 #if FileExists(SrcPath + "\ENTREPRISE\LIRE-DABORD-antivirus.txt")
 Name: "{group}\{cm:KitLink}"; Filename: "{app}\ENTREPRISE"
