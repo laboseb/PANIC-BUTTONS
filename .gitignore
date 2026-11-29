@@ -1,0 +1,9 @@
+# Compilation Rust
+/rust/target/
+# Produits de construction (publiés dans les Releases GitHub, pas dans le code)
+/setup/Sortie/
+/setup/SOURCE/PANIC.exe
+# Divers Windows
+Thumbs.db
+desktop.ini
+*.tmp
