@@ -1,5 +1,5 @@
 ﻿===============================================================================
-  PANIC — bouton d'arrêt d'urgence Windows 10 et 11 — VERSION RUST 1.6.0
+  PANIC — bouton d'arrêt d'urgence Windows 10 et 11 — VERSION RUST 1.6.0B (FR / EN)
   (c) S. BAILLEUL + AI Claude Opus 5 — 29 novembre 2026
 ===============================================================================
 
@@ -15,12 +15,12 @@ EN UN GESTE
         CONSTRUIRE.cmd
 
    Il enchaîne, en s'arrêtant au premier problème avec un message clair :
-     1/3  les 98 tests du cœur          (cargo test)
+     1/3  les 100 tests du cœur          (cargo test)
      2/3  la compilation de PANIC.exe   (cargo build --release)
      3/3  le programme d'installation   (Inno Setup)
 
    Résultat :
-        setup\Sortie\PANIC-1.6.0-setup.exe     le programme d'installation
+        setup\Sortie\PANIC-1.6.0B-setup.exe     le programme d'installation
         setup\SOURCE\PANIC.exe                 l'exécutable seul, autonome
 
 La première compilation télécharge les dépendances depuis crates.io (une
@@ -43,10 +43,32 @@ SANS RIEN COMPILER
 ------------------
 Deux fichiers sont déjà prêts dans l'archive, compilés et testés de mon côté
 (Rust, chaîne MinGW ; setup Inno Setup 6.3.1) :
-        setup\Sortie\PANIC-1.6.0-setup.exe    le programme d'installation
+        setup\Sortie\PANIC-1.6.0B-setup.exe    le programme d'installation
         setup\SOURCE\PANIC.exe                l'exécutable seul
 Vous pouvez les utiliser tels quels. CONSTRUIRE.cmd les remplace par ceux
 que produit votre Visual Studio.
+
+
+NOUVEAUTÉS DE LA 1.6.0B — VERSION BILINGUE FRANÇAIS / ANGLAIS
+--------------------------------------------------------------
+  * Toute l'interface existe en français et en anglais : boutons et leurs
+    inscriptions, ligne d'état, info-bulles, menus, notifications,
+    fenêtres « Mises à jour Windows » et « État de Windows Update »,
+    Paramètres, messages, aide intégrée, aide en ligne de commande.
+  * Choix de la langue dans les Paramètres, d'un clic sur un drapeau :
+    « Français » (drapeau français) ou « English » (drapeaux britannique
+    et américain). La fenêtre change aussitôt de langue ; OK l'applique
+    à tout PANIC. Par défaut, PANIC suit la langue de Windows.
+    GPO : valeur Language (0 Windows, 1 français, 2 anglais) ; ligne de
+    commande : lang=auto | fr | en (alias « langue »).
+  * Deux modes d'emploi illustrés : PANIC-Mode-d-emploi.pdf (français) et
+    PANIC-User-Guide.pdf (anglais) ; README.txt en anglais à côté du
+    LISEZ-MOI.txt. Le setup installe les deux et propose dans le menu
+    Démarrer ceux de la langue d'installation.
+  * Licence GNU GPL v3 ou ultérieure : LICENSE.txt installé avec PANIC.
+  * Couleurs du liseré en ligne de commande : noms anglais acceptés aussi
+    (red, yellow, green, blue, purple, pink, grey, black, white).
+  * Les annonces vocales restent enregistrées en français.
 
 
 NOUVEAUTÉS DE LA 1.6.0
@@ -128,8 +150,9 @@ NOUVEAUTÉS DE LA 1.5.0
   * Windows 10 1607 (LTSB 2016) : ouverture de la page Windows Update
     simple (la page qui lance la recherche n'existe qu'à partir de 1709).
     Le diagnostic affiche le numéro de build de Windows.
-  * Mode d'emploi illustré en PDF : setup\SOURCE\PANIC-Mode-d-emploi.pdf,
-    installé avec PANIC (menu Démarrer\PANIC).
+  * Mode d'emploi illustré en PDF : setup\SOURCE\PANIC-Mode-d-emploi.pdf
+    (et PANIC-User-Guide.pdf en anglais), installé avec PANIC (menu
+    Démarrer\PANIC).
 
 
 CE QUI A CHANGÉ PAR RAPPORT À LA VERSION C++
@@ -166,6 +189,8 @@ CONTENU
         LISEZ-MOI-SETUP.txt   modes d'installation, déploiement silencieux
         SOURCE\               PANIC.exe, icône, documentation, kit ENTREPRISE,
                               PANIC-Mode-d-emploi.pdf (mode d'emploi illustré)
+                              PANIC-User-Guide.pdf (le même, en anglais)
+                              README.txt (anglais), LICENSE.txt (GPL v3)
 
 
 EN CAS DE PROBLÈME
