@@ -1,0 +1,20 @@
+# Volontairement minimal.
+#
+#   Sous Windows avec Visual Studio : cargo build --release   (rien a regler)
+#   Sous Linux                      : ./croiser-depuis-linux.sh
+#   Tests, partout                  : cargo test
+#
+# La cible n'est pas imposee ([build] target), sinon `cargo test` partirait en
+# compilation croisee et ne pourrait plus s'executer.
+#
+# Les reglages de compilation croisee Linux -> Windows ne sont pas ici : ils
+# nommeraient « x86_64-w64-mingw32-gcc », qui n'existe pas sous ce nom sur
+# Windows, et casseraient une compilation lancee depuis Windows. Ils vivent
+# dans croiser-depuis-linux.sh, qui les passe par variables d'environnement.
+
+[target.x86_64-pc-windows-msvc]
+# Bibliotheque d'execution C liee en statique, comme la version C++ compilee
+# avec -static. Sans cela, le PANIC.exe produit reclame VCRUNTIME140.dll sur
+# chaque poste : un redistribuable Visual C++ a deployer pour un outil qui
+# tient en un seul fichier, et un appel au support garanti sur un parc.
+rustflags = ["-C", "target-feature=+crt-static"]
