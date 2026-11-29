@@ -1,0 +1,109 @@
+﻿===============================================================================
+  PANIC — programme d'installation (Inno Setup)
+  (c) S. BAILLEUL + AI Claude Opus 5
+===============================================================================
+
+1. CONSTRUCTION
+---------------
+Le plus simple : ..\CONSTRUIRE.cmd, qui compile PANIC.exe en Rust, le copie
+dans SOURCE\, met à jour SOURCE\ENTREPRISE\SHA256.txt, puis lance ce setup.
+
+Setup seul, à partir du SOURCE\PANIC.exe présent : Construire-SETUP.cmd.
+Il localise ISCC.exe (PATH, registre, Program Files, profil utilisateur),
+compile, et laisse le résultat dans :
+
+        Sortie\PANIC-1.6.0-setup.exe
+
+Inno Setup 6.3 ou plus récent est requis (directive x64compatible). Le script
+compile aussi avec la branche 7. Il a été vérifié avec Inno Setup 6.3.1 et 6.7.3 :
+compilation sans avertissement, installation et désinstallation silencieuses.
+
+PANIC.iss est enregistré en UTF-8 AVEC BOM : gardez cet encodage si vous le
+modifiez (Bloc-notes : Enregistrer sous → Codage « UTF-8 avec BOM »).
+
+
+2. ARBORESCENCE
+---------------
+    PANIC.iss                   le script
+    Construire-SETUP.cmd        setup seul
+    SOURCE\
+        PANIC.exe               OBLIGATOIRE — produit par ..\CONSTRUIRE.cmd
+        panic.ico               icône du setup (9 tailles, 16 à 256 px)
+        LISEZ-MOI.txt           documentation utilisateur
+        PANIC-Mode-d-emploi.pdf mode d'emploi illustré (raccourci dans le
+                                menu Démarrer\PANIC)
+        ENTREPRISE\             kit de déploiement (signature, antivirus)
+    IMAGES\                     logo de l'assistant : assistant-*.bmp (pages
+                                Bienvenue et Fin) et logo-*.bmp (en-tête des
+                                autres pages), 7 tailles chacun pour 100 à
+                                250 % d'affichage. Facultatif : sans ce
+                                dossier, l'assistant garde les images d'Inno.
+                                Sous le logo : « © S.BAILLEUL — Freeware
+                                ergonomique pour votre Windows — octobre
+                                2026 — version ». La version est dessinée
+                                dans l'image : à chaque nouvelle version,
+                                refaites-les avec generer-images.py
+                                (Python + Pillow) :
+                                  py generer-images.py ..\SOURCE\panic.ico . 1.4.0
+    Sortie\                     créé à la compilation
+
+
+3. CE QUE FAIT LE PROGRAMME D'INSTALLATION
+------------------------------------------
+MODE D'INSTALLATION — choisi par l'utilisateur au lancement
+      - Tous les utilisateurs  → élévation UAC, C:\Program Files\PANIC
+      - Moi uniquement         → sans élévation, %LocalAppData%\Programs\PANIC
+
+    En silencieux (GPO, SCCM, Intune) :
+      PANIC-1.6.0-setup.exe /ALLUSERS     /VERYSILENT /NORESTART
+      PANIC-1.6.0-setup.exe /CURRENTUSER  /VERYSILENT /NORESTART
+    Options de tâches en silencieux, par exemple :
+      PANIC-1.6.0-setup.exe /ALLUSERS /VERYSILENT /TASKS="autostart"
+
+RACCOURCIS (menu Démarrer\PANIC)
+    PANIC, PANIC — Paramètres, Documentation, Mode d'emploi illustré (PDF),
+    Kit de déploiement,
+    Désinstaller ; et le Bureau si la case est cochée.
+
+OPTIONS
+    [x] Icône sur le Bureau
+    [x] Lancer PANIC au démarrage de Windows
+        → « tous les utilisateurs » : valeur HKLM\...\Run\PANIC, retirée à
+          la désinstallation ;
+        → « moi uniquement » : PANIC.exe --config autostart=1, qui gère son
+          propre réglage sous HKCU. Les deux ne touchent jamais la même
+          valeur.
+    [ ] Stratégie système du bouton VERT (mode administrateur seulement)
+        → SoftwareSASGeneration = 3. Nécessaire mais pas suffisant pour le
+          vrai Ctrl+Alt+Suppr : voir « Le bouton vert » dans l'Aide de PANIC.
+
+AVANT L'INSTALLATION
+    PANIC.exe est fermé automatiquement : le remplacement du binaire ne
+    réclame jamais de redémarrage. En fin d'installation, PANIC est lancé
+    sous le compte de l'utilisateur, jamais avec les droits élevés.
+
+DÉSINSTALLATION
+    Arrête PANIC, retire le démarrage automatique, supprime fichiers,
+    raccourcis et valeurs créées, puis demande s'il faut aussi effacer les
+    réglages personnels (HKCU\Software\PanicButton). En silencieux, ils sont
+    conservés.
+
+MISE À JOUR
+    Un setup plus récent met à jour en place grâce à l'AppId
+    {86FC0703-E035-44EB-A0A9-66BB23742942} — le même que la version C++ :
+    le setup Rust remplace proprement une installation C++ existante.
+    Ne changez jamais l'AppId ; incrémentez MyAppVersion en tête de PANIC.iss
+    (et VersionInfoVersion), ainsi que version dans ..\rust\Cargo.toml,
+    et refaites les images de l'assistant (voir IMAGES ci-dessus).
+
+
+4. SIGNATURE
+------------
+Un exécutable non signé déclenche SmartScreen au premier lancement. Le kit
+SOURCE\ENTREPRISE\ contient Signer-PANIC.cmd (certificat interne auto-signé,
+à approuver par GPO) et la marche à suivre en cas d'alerte antivirus
+(LIRE-DABORD-antivirus.txt). Pour signer à la compilation, ajoutez dans
+[Setup] : SignTool=mon_outil et SignedUninstaller=yes.
+
+Chaque nouvelle compilation change l'empreinte de PANIC.exe : CONSTRUIRE.cmd
+met à jour SOURCE\ENTREPRISE\SHA256.txt automatiquement.
