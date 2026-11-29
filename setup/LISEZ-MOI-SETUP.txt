@@ -44,7 +44,7 @@ modifiez (Bloc-notes : Enregistrer sous → Codage « UTF-8 avec BOM »).
                                 dans l'image : à chaque nouvelle version,
                                 refaites-les avec generer-images.py
                                 (Python + Pillow) :
-                                  py generer-images.py ..\SOURCE\panic.ico . 1.4.0
+                                  py generer-images.py ..\SOURCE\panic.ico . 1.6.0
     Sortie\                     créé à la compilation
 
 
