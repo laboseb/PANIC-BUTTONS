@@ -53,8 +53,8 @@ pub enum BtnSize {
     P160 = 2,
     P200 = 3,
     P250 = 4,
-    /// Tailles reduites, pour les portables et les petits ecrans. Ajoutees
-    /// en 1.2.0 a la suite des indices existants, pour que les valeurs deja
+    /// Tailles reduites, pour les portables et les petits ecrans. Placees
+    /// a la suite des indices existants, pour que les valeurs deja
     /// enregistrees ne changent pas de sens.
     P25 = 5,
     P50 = 6,
@@ -121,7 +121,7 @@ pub enum VoiceSex {
 }
 
 /// Signalement des mises a jour Windows en attente de redemarrage —
-/// registre `UpdatePrompt` (nouveau en 1.2.0).
+/// registre `UpdatePrompt`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum UpdateMode {
     /// Ne rien signaler.
