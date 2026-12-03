@@ -30,6 +30,6 @@ pub mod updates;
 pub mod uptime;
 
 /// Version affichee partout (interface, aide, journal, setup).
-pub const VERSION: &str = "1.6.0B";
+pub const VERSION: &str = "1.6.1";
 
 pub use config::{BtnSize, Config, GreenAction, Guard, Lang, UiMode, UpdateMode, VoiceSex};

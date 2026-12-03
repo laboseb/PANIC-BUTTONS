@@ -80,6 +80,10 @@ pub enum GreenAction {
     Logoff = 5,
     /// Console des services Windows (services.msc).
     Services = 6,
+    /// Mise en veille (nouveau en 1.6.1).
+    Sleep = 7,
+    /// Mise en veille prolongee, hibernation (nouveau en 1.6.1).
+    Hibernate = 8,
 }
 
 /// Presentation de la fenetre « Verifier les mises a jour Windows » —
@@ -280,6 +284,8 @@ const GREEN_NAMES: &[&[&str]] = &[
     &["switch", "utilisateur"],
     &["logoff", "deconnexion"],
     &["services", "svc"],
+    &["sleep", "veille", "suspend"],
+    &["hibernate", "veilleprolongee", "hibernation", "hiberner"],
 ];
 const LANG_NAMES: &[&[&str]] = &[
     &["auto", "systeme", "system", "windows"],
@@ -379,7 +385,7 @@ simple_enum!(BtnSize,
 simple_enum!(GreenAction,
     0 => GreenAction::Menu, 1 => GreenAction::Sas, 2 => GreenAction::Lock,
     3 => GreenAction::TaskMgr, 4 => GreenAction::Switch, 5 => GreenAction::Logoff,
-    6 => GreenAction::Services);
+    6 => GreenAction::Services, 7 => GreenAction::Sleep, 8 => GreenAction::Hibernate);
 simple_enum!(DiagView, 0 => DiagView::Simple, 1 => DiagView::Expert);
 simple_enum!(Lang, 0 => Lang::Auto, 1 => Lang::Fr, 2 => Lang::En);
 simple_enum!(StripAnim,
@@ -460,6 +466,8 @@ impl GreenAction {
             GreenAction::Switch => t("Changer d'utilisateur", "Switch user"),
             GreenAction::Logoff => t("Fermer la session", "Sign out"),
             GreenAction::Services => t("Services Windows", "Windows Services"),
+            GreenAction::Sleep => t("Mettre en veille", "Sleep"),
+            GreenAction::Hibernate => t("Mise en veille prolongée", "Hibernate"),
         }
     }
 }
@@ -951,7 +959,7 @@ impl Config {
                     canon,
                     value,
                     GREEN_NAMES,
-                    "menu | sas | lock | taskmgr | switch | logoff",
+                    "menu | sas | lock | taskmgr | switch | logoff | services | sleep | hibernate",
                 )?;
                 self.green = GreenAction::from_index(i).expect("indice borne par parse_enum");
             }
@@ -1783,6 +1791,23 @@ mod tests {
         assert_eq!(c.green.index(), 6, "indice ajoute a la suite des existants");
         c.apply_registry("GreenAction", 6);
         assert_eq!(c.green, GreenAction::Services);
+    }
+
+    #[test]
+    fn green_button_can_sleep_or_hibernate() {
+        let mut c = Config::default();
+        c.apply("green", "veille").unwrap();
+        assert_eq!(c.green, GreenAction::Sleep);
+        assert_eq!(c.text_of("green").unwrap(), "sleep");
+        c.apply("actionverte", "veille-prolongee").unwrap();
+        assert_eq!(c.green, GreenAction::Hibernate);
+        assert_eq!(c.green.index(), 8);
+        c.apply_registry("GreenAction", 7);
+        assert_eq!(c.green, GreenAction::Sleep);
+        c.apply_registry("GreenAction", 9);
+        assert_eq!(c.green, GreenAction::Sleep, "indice inconnu ignore");
+        c.apply("green", "hibernate").unwrap();
+        assert_eq!(c.green, GreenAction::Hibernate);
     }
 
     #[test]

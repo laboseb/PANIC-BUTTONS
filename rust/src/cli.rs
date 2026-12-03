@@ -298,7 +298,7 @@ fn help_en(key: &str) -> &'static str {
         "shutdown" => "Show the red SHUTDOWN button.",
         "reboot" => "Show the blue RESTART button.",
         "security" => "Show the green button.",
-        "green" => "Green-button action.",
+        "green" => "Green-button action (menu, lock, ..., services, sleep, hibernate).",
         "guard" => "Protection fitted on the buttons.",
         "cover" => "Compatibility: 1 fits a cover, 0 removes any protection.",
         "guardgreen" => "Protect the green button too.",
