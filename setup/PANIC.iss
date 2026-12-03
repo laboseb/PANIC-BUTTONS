@@ -21,7 +21,7 @@
 ; =====================================================================
 
 #define MyAppName        "PANIC"
-#define MyAppVersion     "1.6.0B"
+#define MyAppVersion     "1.6.1"
 #define MyAppPublisher   "S. BAILLEUL"
 #define MyAppExeName     "PANIC.exe"
 
@@ -43,7 +43,7 @@ AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppCopyright=(c) S. BAILLEUL 2026 - usage libre
-VersionInfoVersion=1.6.0.2
+VersionInfoVersion=1.6.1.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoProductName={#MyAppName}
 VersionInfoDescription=PANIC setup - emergency shutdown / restart buttons (FR/EN)
