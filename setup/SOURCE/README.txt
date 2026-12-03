@@ -1,12 +1,12 @@
 ﻿PANIC — Emergency shutdown and restart for Windows 10 / 11
 ==========================================================
-© S.BAILLEUL + AI Claude Opus 5 — version 1.6.0B (English / français)
+© S.BAILLEUL + AI Claude Opus 5 — version 1.6.1 (English / français)
 Licence: GNU GPL v3 or later (LICENSE.txt) — source: github.com/laboseb/PANIC-BUTTONS
 
 PANIC.exe is standalone: no installation, no dependency, no administrator
 rights. Put it anywhere (Desktop, USB key…) and run it. 64-bit, about
 1.6 MB (the four voice announcements are built in). Written in Rust; also
-installs cleanly with PANIC-1.6.0B-setup.exe.
+installs cleanly with PANIC-1.6.1-setup.exe.
 
 The full illustrated guide is PANIC-User-Guide.pdf (Start menu > PANIC),
 and the built-in help opens with a right-click > "Help…".
@@ -19,7 +19,9 @@ THE THREE BUTTONS
 · RESTART THE PC (blue, steel base) — full restart, the equivalent of
   shutdown /r /f /t 0. It finishes Windows updates already installed.
 · SECURITY (green) — the equivalent of Ctrl+Alt+Del: lock the session,
-  Task Manager, switch user, sign out, Windows Services (services.msc).
+  Task Manager, switch user, sign out, Windows Services (services.msc),
+  Sleep and Hibernate (greyed out if Windows does not allow them; neither
+  finishes pending updates — the blue button does).
 
 Unsaved data is lost with red and blue — that is the principle. Hence the
 protections: a safety cover to lift, or a safety glass to break, before

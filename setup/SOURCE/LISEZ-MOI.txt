@@ -1,12 +1,12 @@
 ﻿PANIC — Arrêt et redémarrage d'urgence pour Windows 10 / 11
 ============================================================
-© S.BAILLEUL + AI Claude Opus 5 — version 1.6.0B (français / English), 29 novembre 2026
+© S.BAILLEUL + AI Claude Opus 5 — version 1.6.1 (français / English), 3 décembre 2026
 Licence GNU GPL v3 ou ultérieure (LICENSE.txt) — code source : github.com/laboseb/PANIC-BUTTONS
 
 PANIC.exe est autonome : aucune installation, aucune dépendance, aucun droit
 administrateur. Posez-le où vous voulez (Bureau, clé USB…) et lancez-le.
 64 bits, environ 1,5 Mo (les quatre annonces vocales sont intégrées dedans).
-Écrit en Rust ; s'installe aussi proprement avec PANIC-1.6.0B-setup.exe.
+Écrit en Rust ; s'installe aussi proprement avec PANIC-1.6.1-setup.exe.
 English speakers: see README.txt and PANIC-User-Guide.pdf.
 
 
@@ -34,7 +34,11 @@ LES TROIS BOUTONS
     changer d'utilisateur, fermer la session — et, sous un trait,
     « Services Windows », qui ouvre la console des services (services.msc ;
     la consulter ne demande aucun droit, démarrer ou arrêter un service
-    déclenche la demande d'élévation de Windows).
+    déclenche la demande d'élévation de Windows) — puis, sous un second
+    trait, « Mettre en veille » et « Mise en veille prolongée » (aucun
+    droit requis ; entrée grisée si Windows ne le permet pas sur ce PC ;
+    la veille ne finalise pas les mises à jour, seul le bouton bleu le
+    fait).
     Le VRAI Ctrl+Alt+Suppr (bureau sécurisé) est réservé par Windows aux
     applications signées, installées dans Program Files, avec la stratégie
     « Disable or enable software Secure Attention Sequence » activée —
@@ -429,6 +433,7 @@ valeur est inconnue. Ajoutez --run pour enchaîner sur le lancement normal.
     reboot      = 0 | 1     afficher le bouton bleu REDÉMARRER
     security    = 0 | 1     afficher le bouton vert SÉCURITÉ
     green       = menu | sas | lock | taskmgr | switch | logoff | services
+                  | sleep | hibernate
     cover       = 0 | 1     protection posée sur les boutons
     guard       = none | cover | glass    type de protection
     guardgreen  = 0 | 1     protéger aussi le bouton vert
@@ -480,7 +485,8 @@ Valeurs, toutes de type REG_DWORD :
     ShowReboot    bouton bleu REDÉMARRER
     ShowSas       bouton vert SÉCURITÉ
     GreenAction   0 menu, 1 SAS, 2 verrou, 3 tâches, 4 utilisateur,
-                  5 déconnexion, 6 services Windows
+                  5 déconnexion, 6 services Windows, 7 mise en veille,
+                  8 veille prolongée
     SafetyCover   protection posée (0 = aucune)
     GuardType     0 aucune, 1 capot, 2 glace
     GuardGreen    protéger aussi le bouton vert (1 par défaut ;
