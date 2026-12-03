@@ -2,11 +2,11 @@
 
 🇬🇧 🇺🇸 **English** · 🇫🇷 [Français](#-français)
 
-**Version 1.6.0B** · written in Rust · bilingual English / French · © S. BAILLEUL · GNU GPL v3
+**Version 1.6.1** · written in Rust · bilingual English / French · © S. BAILLEUL · GNU GPL v3
 
 ![PANIC on a Windows desktop: the three buttons, the Windows Update status window and the language choice](docs/panic-screenshot-en.png)
 
-**PANIC puts three big, simple and safe buttons on screen** to **shut down**, **restart** or run a **quick action** (green button: lock the session, Task Manager, Windows Services…) — without going through the Start menu, and without waiting for a frozen application to agree to close.
+**PANIC puts three big, simple and safe buttons on screen** to **shut down**, **restart** or run a **quick action** (green button: lock the session, Task Manager, Windows Services, sleep, hibernate…) — without going through the Start menu, and without waiting for a frozen application to agree to close.
 
 - 🛡️ **No accidental clicks** — a safety cover to lift or a safety glass to break, then a second click; a cancellable countdown closes the protection again.
 - 🎯 **Out of the way** — floating buttons or a full window; they can fold into a discreet coloured strip at the top of the screen.
@@ -26,13 +26,17 @@ Ready-to-use files are in **[Releases](../../releases/latest)**:
 
 | File | Purpose |
 |---|---|
-| `PANIC-1.6.0B-setup.exe` | Installer, English or French (recommended) |
+| `PANIC-1.6.1-setup.exe` | Installer, English or French (recommended) |
 | `PANIC.exe` | Standalone portable executable |
-| `PANIC-User-Guide-1.6.0B.pdf` | Illustrated user guide (English) |
-| `PANIC-Mode-d-emploi-1.6.0B.pdf` | Illustrated user guide (French) |
+| `PANIC-User-Guide-1.6.1.pdf` | Illustrated user guide (English) |
+| `PANIC-Mode-d-emploi-1.6.1.pdf` | Illustrated user guide (French) |
 | `SHA256SUMS.txt` | Checksums to verify the files |
 
-Check a download in PowerShell: `Get-FileHash .\PANIC-1.6.0B-setup.exe -Algorithm SHA256`
+Check a download in PowerShell: `Get-FileHash .\PANIC-1.6.1-setup.exe -Algorithm SHA256`
+
+## What's new in 1.6.1
+
+- **Sleep and Hibernate** on the green button: in its menu and as a single action (`green=sleep|hibernate`, policy `GreenAction` 7 / 8). No administrator rights needed; greyed out with the reason when Windows does not allow it on the PC (hibernation disabled: `powercfg /hibernate on`). Modern-standby PCs are supported. A reminder shows that sleep does not finish pending updates — the blue button does.
 
 ## What's new in 1.6.0B
 
@@ -44,7 +48,7 @@ The voice announcements are recorded in French.
 
 ## Build from source
 
-Requires [Rust](https://rustup.rs) 1.85+, Visual Studio ("Desktop development with C++" workload) and [Inno Setup](https://jrsoftware.org/isdl.php) 6.3+. Run `CONSTRUIRE.cmd` (100 tests, release build, installer). Details (French): `COMMENCER-ICI.txt`.
+Requires [Rust](https://rustup.rs) 1.85+, Visual Studio ("Desktop development with C++" workload) and [Inno Setup](https://jrsoftware.org/isdl.php) 6.3+. Run `CONSTRUIRE.cmd` (101 tests, release build, installer). Details (French): `COMMENCER-ICI.txt`.
 
 | Folder | Content |
 |---|---|
@@ -62,11 +66,11 @@ Released under the **GNU GPL v3 or later** — see [LICENSE](LICENSE).
 
 # PANIC — boutons d'arrêt et de redémarrage d'urgence pour Windows 10 / 11
 
-**Version 1.6.0B** · écrit en Rust · bilingue français / anglais · © S. BAILLEUL · GNU GPL v3
+**Version 1.6.1** · écrit en Rust · bilingue français / anglais · © S. BAILLEUL · GNU GPL v3
 
 ![PANIC sur un bureau Windows : les trois boutons, la fenêtre « État de Windows Update » et le choix de la langue](docs/panic-screenshot-fr.png)
 
-**PANIC place à l'écran trois gros boutons, simples et sûrs,** pour **arrêter**, **redémarrer** ou lancer une **action rapide** (bouton vert : verrouillage, Gestionnaire des tâches, Services Windows…) — sans passer par le menu Démarrer, et sans attendre qu'une application bloquée veuille bien se fermer.
+**PANIC place à l'écran trois gros boutons, simples et sûrs,** pour **arrêter**, **redémarrer** ou lancer une **action rapide** (bouton vert : verrouillage, Gestionnaire des tâches, Services Windows, mise en veille, veille prolongée…) — sans passer par le menu Démarrer, et sans attendre qu'une application bloquée veuille bien se fermer.
 
 - 🛡️ **Pas de clic accidentel** — capot à soulever ou glace à briser, puis second clic ; un décompte annulable remet la protection en place.
 - 🎯 **Discret** — boutons flottants ou fenêtre complète, repliables en un fin liseré coloré en haut de l'écran.
@@ -86,13 +90,17 @@ Les fichiers prêts à l'emploi sont dans **[Releases](../../releases/latest)** 
 
 | Fichier | Usage |
 |---|---|
-| `PANIC-1.6.0B-setup.exe` | Programme d'installation, français ou anglais (recommandé) |
+| `PANIC-1.6.1-setup.exe` | Programme d'installation, français ou anglais (recommandé) |
 | `PANIC.exe` | Exécutable seul, autonome (portable) |
-| `PANIC-Mode-d-emploi-1.6.0B.pdf` | Mode d'emploi illustré (français) |
-| `PANIC-User-Guide-1.6.0B.pdf` | Mode d'emploi illustré (anglais) |
+| `PANIC-Mode-d-emploi-1.6.1.pdf` | Mode d'emploi illustré (français) |
+| `PANIC-User-Guide-1.6.1.pdf` | Mode d'emploi illustré (anglais) |
 | `SHA256SUMS.txt` | Empreintes pour vérifier les fichiers |
 
-Vérification sous PowerShell : `Get-FileHash .\PANIC-1.6.0B-setup.exe -Algorithm SHA256`
+Vérification sous PowerShell : `Get-FileHash .\PANIC-1.6.1-setup.exe -Algorithm SHA256`
+
+## Nouveautés 1.6.1
+
+- **Mise en veille et veille prolongée** sur le bouton vert : dans son menu et comme action unique (`green=sleep|hibernate`, stratégie `GreenAction` 7 / 8). Aucun droit administrateur ; entrée grisée avec la raison si Windows ne le permet pas sur le PC (veille prolongée désactivée : `powercfg /hibernate on`). Les PC à veille moderne sont pris en charge. Un rappel indique que la veille ne finalise pas les mises à jour — le bouton bleu, si.
 
 ## Nouveautés 1.6.0B
 
@@ -104,7 +112,7 @@ Les annonces vocales restent en français.
 
 ## Construire depuis les sources
 
-Prérequis : [Rust](https://rustup.rs) 1.85+, Visual Studio (charge « Développement Desktop en C++ »), [Inno Setup](https://jrsoftware.org/isdl.php) 6.3+. Lancez `CONSTRUIRE.cmd` (100 tests, compilation, programme d'installation). Détails : `COMMENCER-ICI.txt`.
+Prérequis : [Rust](https://rustup.rs) 1.85+, Visual Studio (charge « Développement Desktop en C++ »), [Inno Setup](https://jrsoftware.org/isdl.php) 6.3+. Lancez `CONSTRUIRE.cmd` (101 tests, compilation, programme d'installation). Détails : `COMMENCER-ICI.txt`.
 
 | Dossier | Contenu |
 |---|---|

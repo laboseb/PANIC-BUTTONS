@@ -1,5 +1,5 @@
 ﻿===============================================================================
-  PANIC — bouton d'arrêt d'urgence Windows 10 et 11 — VERSION RUST 1.6.0B (FR / EN)
+  PANIC — bouton d'arrêt d'urgence Windows 10 et 11 — VERSION RUST 1.6.1 (FR / EN)
   (c) S. BAILLEUL + AI Claude Opus 5 — 29 novembre 2026
 ===============================================================================
 
@@ -15,12 +15,12 @@ EN UN GESTE
         CONSTRUIRE.cmd
 
    Il enchaîne, en s'arrêtant au premier problème avec un message clair :
-     1/3  les 100 tests du cœur          (cargo test)
+     1/3  les 101 tests du cœur          (cargo test)
      2/3  la compilation de PANIC.exe   (cargo build --release)
      3/3  le programme d'installation   (Inno Setup)
 
    Résultat :
-        setup\Sortie\PANIC-1.6.0B-setup.exe     le programme d'installation
+        setup\Sortie\PANIC-1.6.1-setup.exe     le programme d'installation
         setup\SOURCE\PANIC.exe                 l'exécutable seul, autonome
 
 La première compilation télécharge les dépendances depuis crates.io (une
@@ -43,10 +43,28 @@ SANS RIEN COMPILER
 ------------------
 Deux fichiers sont déjà prêts dans l'archive, compilés et testés de mon côté
 (Rust, chaîne MinGW ; setup Inno Setup 6.3.1) :
-        setup\Sortie\PANIC-1.6.0B-setup.exe    le programme d'installation
+        setup\Sortie\PANIC-1.6.1-setup.exe    le programme d'installation
         setup\SOURCE\PANIC.exe                l'exécutable seul
 Vous pouvez les utiliser tels quels. CONSTRUIRE.cmd les remplace par ceux
 que produit votre Visual Studio.
+
+
+NOUVEAUTÉS DE LA 1.6.1 — MISE EN VEILLE ET VEILLE PROLONGÉE
+-----------------------------------------------------------
+  * Bouton vert : deux nouvelles actions, « Mettre en veille » et « Mise
+    en veille prolongée » (hibernation), dans son menu (sous un second
+    trait) et dans la liste « Bouton vert » des Paramètres (le champignon
+    affiche alors VEILLE ou HIBERNER).
+  * Aucun droit administrateur : SetSuspendState avec le privilège d'arrêt
+    que possède tout utilisateur. Si Windows ne permet pas l'une ou
+    l'autre sur ce PC, l'entrée est grisée avec la raison (veille
+    prolongée désactivée : powercfg /hibernate on, en administrateur).
+    PC à veille moderne (sans S3) : la mise en veille passe par
+    l'extinction de l'écran, comme le bouton d'alimentation.
+  * Rappel affiché dans le menu quand l'étape 2 des mises à jour est en
+    cours : la veille ne finalise pas les mises à jour, le bouton bleu si.
+  * GPO : GreenAction 7 (veille) ou 8 (veille prolongée) ; ligne de
+    commande : green=sleep | hibernate (alias veille, veilleprolongee).
 
 
 NOUVEAUTÉS DE LA 1.6.0B — VERSION BILINGUE FRANÇAIS / ANGLAIS
