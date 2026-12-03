@@ -317,3 +317,111 @@ fn has_ui_access() -> bool {
         ok && value != 0
     }
 }
+
+/// Ce que Windows permet sur ce PC : mise en veille, veille prolongee.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PowerCaps {
+    /// Veille classique (S1 a S3).
+    pub sleep: bool,
+    /// Veille moderne (S0 basse consommation) : pas de S3, l'extinction de
+    /// l'ecran fait entrer le PC en veille.
+    pub modern_standby: bool,
+    /// Veille prolongee : S4 disponible et fichier hiberfil.sys present.
+    pub hibernate: bool,
+}
+
+impl PowerCaps {
+    /// La mise en veille est-elle possible d'une facon ou d'une autre ?
+    pub fn can_sleep(self) -> bool {
+        self.sleep || self.modern_standby
+    }
+}
+
+/// Interroge Windows (lecture seule, sans droit particulier).
+pub fn power_caps() -> PowerCaps {
+    use windows_sys::Win32::System::Power::{
+        GetPwrCapabilities, IsPwrHibernateAllowed, IsPwrSuspendAllowed,
+        SYSTEM_POWER_CAPABILITIES,
+    };
+    unsafe {
+        let mut caps: SYSTEM_POWER_CAPABILITIES = std::mem::zeroed();
+        let have = GetPwrCapabilities(&mut caps);
+        PowerCaps {
+            sleep: IsPwrSuspendAllowed(),
+            modern_standby: have && caps.AoAc,
+            hibernate: IsPwrHibernateAllowed() && (!have || caps.HiberFilePresent),
+        }
+    }
+}
+
+/// Mise en veille (`hibernate = false`) ou en veille prolongee.
+///
+/// `SetSuspendState` demande seulement `SeShutdownPrivilege`, que possede
+/// tout utilisateur interactif. Sur un PC a veille moderne (sans S3), la
+/// mise en veille passe par l'extinction de l'ecran, comme le bouton
+/// d'alimentation.
+pub fn suspend(hibernate: bool) -> Result<(), String> {
+    use windows_sys::Win32::System::Power::SetSuspendState;
+    let caps = power_caps();
+    log(&format!(
+        "action : {} (veille={} veille moderne={} veille prolongee={})",
+        if hibernate { "veille prolongee" } else { "mise en veille" },
+        caps.sleep,
+        caps.modern_standby,
+        caps.hibernate
+    ));
+    if hibernate && !caps.hibernate {
+        return Err(t(
+            "La mise en veille prolongée n'est pas activée sur ce PC.\n\n\
+             Un administrateur peut l'activer avec la commande  powercfg /hibernate on\n\
+             (invite de commandes en tant qu'administrateur).",
+            "Hibernation is not enabled on this PC.\n\n\
+             An administrator can enable it with the command  powercfg /hibernate on\n\
+             (command prompt run as administrator).",
+        )
+        .into());
+    }
+    if !hibernate && !caps.sleep && caps.modern_standby {
+        // Veille moderne : extinction de l'ecran (SC_MONITORPOWER, 2).
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            SendMessageTimeoutW, HWND_BROADCAST, SC_MONITORPOWER, SMTO_ABORTIFHUNG,
+            WM_SYSCOMMAND,
+        };
+        let mut r = 0usize;
+        unsafe {
+            SendMessageTimeoutW(
+                HWND_BROADCAST,
+                WM_SYSCOMMAND,
+                SC_MONITORPOWER as usize,
+                2,
+                SMTO_ABORTIFHUNG,
+                2000,
+                &mut r,
+            );
+        }
+        return Ok(());
+    }
+    if !hibernate && !caps.sleep {
+        return Err(t(
+            "La mise en veille n'est pas disponible sur ce PC \
+             (désactivée par le matériel, le pilote graphique ou une stratégie).",
+            "Sleep is not available on this PC \
+             (disabled by the hardware, the graphics driver or a policy).",
+        )
+        .into());
+    }
+    let _ = enable_shutdown_privilege();
+    if unsafe { SetSuspendState(hibernate, false, false) } {
+        Ok(())
+    } else {
+        let err = unsafe { GetLastError() };
+        log(&format!("SetSuspendState refuse (erreur {err})"));
+        Err(t(
+            "Windows a refusé la mise en veille. Une stratégie de groupe ou un \
+             programme (lecture vidéo, sauvegarde, présentation) l'empêche peut-être.",
+            "Windows refused to go to sleep. A group policy or a program \
+             (video playback, backup, presentation) may be preventing it.",
+        )
+        .into())
+    }
+}

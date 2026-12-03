@@ -71,6 +71,8 @@ pub fn dome_label(kind: ButtonKind, green: GreenAction) -> &'static str {
             GreenAction::Switch => t("UTILISATEUR", "SWITCH"),
             GreenAction::Logoff => t("SESSION", "SIGN OUT"),
             GreenAction::Services => "SERVICES",
+            GreenAction::Sleep => t("VEILLE", "SLEEP"),
+            GreenAction::Hibernate => t("HIBERNER", "HIBERNATE"),
         },
     }
 }
@@ -122,6 +124,14 @@ pub fn caption(kind: ButtonKind, green: GreenAction) -> (&'static str, &'static 
             GreenAction::Services => (
                 t("SERVICES WINDOWS", "WINDOWS SERVICES"),
                 t("Ouvre la console des services (services.msc).", "Opens the services console (services.msc)."),
+            ),
+            GreenAction::Sleep => (
+                t("METTRE EN VEILLE", "SLEEP"),
+                t("Veille immédiate : réveil en quelques secondes.", "Immediate sleep: wakes up in seconds."),
+            ),
+            GreenAction::Hibernate => (
+                t("MISE EN VEILLE PROLONGÉE", "HIBERNATE"),
+                t("Session enregistrée sur le disque, PC éteint.", "Session saved to disk, PC switched off."),
             ),
         },
     }

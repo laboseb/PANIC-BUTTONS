@@ -77,6 +77,8 @@ const ID_G_TASKMGR: usize = 12;
 const ID_G_SWITCH: usize = 13;
 const ID_G_LOGOFF: usize = 14;
 const ID_G_SERVICES: usize = 15;
+const ID_G_SLEEP: usize = 16;
+const ID_G_HIBERNATE: usize = 17;
 
 /// Messages enregistres, communs a toutes les instances : une seconde
 /// instance s'en sert pour reveiller la premiere.
@@ -2491,6 +2493,27 @@ fn green_action(action: GreenAction, hwnd: HWND, pt: POINT) {
         GreenAction::Services => {
             actions::services();
         }
+        GreenAction::Sleep => suspend(hwnd, false),
+        GreenAction::Hibernate => suspend(hwnd, true),
+    }
+}
+
+/// Mise en veille ou veille prolongee, avec un message clair si Windows
+/// ne le permet pas sur ce PC.
+fn suspend(hwnd: HWND, hibernate: bool) {
+    if let Err(e) = actions::suspend(hibernate) {
+        util::message(hwnd, util::app_title(), &e, Icon::Info);
+    }
+}
+
+/// Mention ajoutee aux entrees de veille quand des mises a jour attendent le
+/// redemarrage : la veille ne les finalise pas.
+fn suspend_note() -> &'static str {
+    let waiting = with_app(|a| a.updates.stage() == updates::Stage::Restart).unwrap_or(false);
+    if waiting {
+        t("   (ne finalise pas les mises à jour)", "   (does not finish the updates)")
+    } else {
+        ""
     }
 }
 
@@ -2509,6 +2532,32 @@ fn green_menu(hwnd: HWND, pt: POINT) {
         AppendMenuW(m, MF_SEPARATOR, 0, null());
         let w = wide(GreenAction::Services.label());
         AppendMenuW(m, MF_STRING, ID_G_SERVICES, w.as_ptr());
+        // Veille et veille prolongee : grisees si Windows ne les permet pas.
+        let caps = actions::power_caps();
+        let note = suspend_note();
+        AppendMenuW(m, MF_SEPARATOR, 0, null());
+        for (id, action, ok) in [
+            (ID_G_SLEEP, GreenAction::Sleep, caps.can_sleep()),
+            (ID_G_HIBERNATE, GreenAction::Hibernate, caps.hibernate),
+        ] {
+            let text = if ok {
+                format!("{}{note}", action.label())
+            } else if id == ID_G_HIBERNATE {
+                format!(
+                    "{}{}",
+                    action.label(),
+                    t("   (désactivée sur ce PC)", "   (disabled on this PC)")
+                )
+            } else {
+                format!(
+                    "{}{}",
+                    action.label(),
+                    t("   (indisponible sur ce PC)", "   (not available on this PC)")
+                )
+            };
+            let w = wide(&text);
+            AppendMenuW(m, MF_STRING | if ok { 0 } else { MF_GRAYED }, id, w.as_ptr());
+        }
         SetForegroundWindow(hwnd);
         let id = TrackPopupMenu(
             m,
@@ -2539,6 +2588,8 @@ fn green_menu(hwnd: HWND, pt: POINT) {
         ID_G_SERVICES => {
             actions::services();
         }
+        ID_G_SLEEP => suspend(hwnd, false),
+        ID_G_HIBERNATE => suspend(hwnd, true),
         _ => {}
     }
 }

@@ -1069,6 +1069,8 @@ fn fill(hwnd: HWND, cfg: &Config, locks: &Locks) {
             t("Changer d'utilisateur", "Switch user"),
             t("Fermer la session", "Sign out"),
             t("Services Windows (services.msc)", "Windows Services (services.msc)"),
+            t("Mettre en veille", "Sleep"),
+            t("Mise en veille prolongée", "Hibernate"),
         ],
         cfg.green.index(),
     );
