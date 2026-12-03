@@ -28,8 +28,8 @@
 
 /* --- informations de version ---------------------------------------------- */
 1 VERSIONINFO
-FILEVERSION    1,6,0,2
-PRODUCTVERSION 1,6,0,2
+FILEVERSION    1,6,1,0
+PRODUCTVERSION 1,6,1,0
 FILEFLAGSMASK  0x3fL
 FILEFLAGS      0x0L
 FILEOS         0x40004L
@@ -42,11 +42,11 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "S. BAILLEUL"
             VALUE "FileDescription",  "PANIC - Emergency shutdown / restart buttons (FR/EN)"
-            VALUE "FileVersion",      "1.6.0.2"
+            VALUE "FileVersion",      "1.6.1.0"
             VALUE "InternalName",     "PANIC"
             VALUE "OriginalFilename", "PANIC.exe"
             VALUE "ProductName",      "PANIC"
-            VALUE "ProductVersion",   "1.6.0B"
+            VALUE "ProductVersion",   "1.6.1"
             VALUE "LegalCopyright",   "(c) S. BAILLEUL 2026 - GNU GPL v3 or later"
             VALUE "Comments",         "Local utility: Windows shutdown/restart. No network access. Source code: github.com/laboseb/PANIC-BUTTONS"
         END

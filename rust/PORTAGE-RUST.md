@@ -1,6 +1,8 @@
 ﻿# PANIC — version Rust
 
-(c) S. BAILLEUL + AI Claude Opus 5 — version 1.6.0B, 29 novembre 2026
+(c) S. BAILLEUL + AI Claude Opus 5 — version 1.6.1, 3 décembre 2026
+
+**1.6.1** : bouton vert « Mettre en veille » et « Mise en veille prolongée » (`GreenAction::Sleep` 7, `GreenAction::Hibernate` 8) : `actions::suspend` (`SetSuspendState`, privilège d'arrêt), `actions::power_caps` (`IsPwrSuspendAllowed`, `IsPwrHibernateAllowed`, `GetPwrCapabilities` : fichier d'hibernation, veille moderne `AoAc` → extinction de l'écran par `SC_MONITORPOWER`) ; entrées grisées avec la raison si Windows ne les permet pas ; mention « ne finalise pas les mises à jour » pendant l'étape 2 ; aide et figure du menu vert complétées.
 
 **1.6.0B** : version bilingue français / anglais. Module `src/i18n.rs` (langue active globale, `t(fr, en)` et macro `tf!` pour les textes formatés : chaque texte est écrit dans les deux langues là où il sert) ; réglage `lang` / valeur `Language` (`config::Lang` : `Auto` suit `GetUserDefaultUILanguage`, `Fr`, `En`) appliqué par `reg::apply_language` à chaque chargement de la configuration ; Paramètres : ligne « Langue / Language » à deux drapeaux dessinés en GDI+ (`draw::flag_fr`, `flag_uk`, `flag_us`), la fenêtre se reconstruit aussitôt dans la langue choisie, Annuler restaure la langue en vigueur ; aide intégrée en deux documents (`document_fr`, `document_en`) ; `--export-figures DIR échelle en|fr` ; aide de la ligne de commande en anglais (`cli::usage_en`) ; version affichée `panic_core::VERSION` (« 1.6.0B », Cargo restant en 1.6.0, semver oblige) ; licence GPL-3.0-or-later.
 
@@ -40,12 +42,12 @@ relevée sur le `PANIC.exe` C++ validé (`panic.cpp` n'existant plus).
 | `src/win/help.rs` | aide illustrée : document dessiné en GDI+, illustrations tracées par `draw.rs` (boutons, capot, glace, décompte, menus, overlay, liseré, zone de notification, échelle des tailles), animation d'ouverture, défilement molette et clavier |
 | `src/win/mod.rs` | démarrage : ligne de commande, mode direct, instance unique, boucle de messages |
 
-**100 tests** couvrent le cœur (`cargo test`), dont les scénarios qui avaient
+**101 tests** couvrent le cœur (`cargo test`), dont les scénarios qui avaient
 fait planter la version C++ sur le troisième bouton.
 
 ## Vérifications faites avant livraison
 
-* `cargo test` : 100 tests passés.
+* `cargo test` : 101 tests passés.
 * `cargo clippy` et `cargo fmt --check` sur le cœur : propres.
 * Compilation complète pour `x86_64-pc-windows-gnu` (MinGW) : **aucune erreur,
   aucun avertissement**. Vérification de types complète pour

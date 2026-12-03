@@ -45,7 +45,7 @@ Instance unique : mutex `Local\PanicButtonSingleInstance`
 | `shutdown` / `arret` | `ShowOff` | `ShowOff` | 0/1 |
 | `reboot` / `redemarrer` | `ShowReboot` | `ShowReboot` | 0/1 |
 | `security` / `securite` / `vert` | `ShowSas` | `ShowSas` | 0/1 |
-| `green` / `actionverte` | `GreenAction` | `GreenAction` | 0 menu, 1 sas, 2 lock, 3 taskmgr, 4 switch, 5 logoff, 6 services (1.5.5) |
+| `green` / `actionverte` | `GreenAction` | `GreenAction` | 0 menu, 1 sas, 2 lock, 3 taskmgr, 4 switch, 5 logoff, 6 services (1.5.5), 7 sleep, 8 hibernate (1.6.1) |
 | `guard` / `protectiontype` | `SafetyCover` **et** `GuardType` | `GuardType` | none, cover, glass |
 | `cover` / `capot` | `SafetyCover` | `SafetyCover` | 0/1 |
 | `guardgreen` / `protegervert` | `GuardGreen2` | **`GuardGreen`** | 0/1 |
